@@ -9,7 +9,7 @@ export interface SocialLink {
 
 export const socialLinks: SocialLink[] = [
   { id: 'github', label: 'GitHub', url: 'https://github.com/Nanda777-max', handle: 'Nanda777-max' },
-  { id: 'linkedin', label: 'LinkedIn', url: 'https://linkedin.com/in/nanda-kishor-s-3286381b4', handle: 'nanda-kishor-s' },
+  { id: 'linkedin', label: 'LinkedIn', url: 'https://www.linkedin.com/in/nanda-kishor-sajeev/', handle: 'nanda-kishor-sajeev' },
   { id: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/nks_core/', handle: 'nks_core' },
 ];
 
