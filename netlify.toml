@@ -1,0 +1,13 @@
+# Netlify runs only the noticeboard service: the small programs in netlify/functions that save
+# notes and send emails. The website itself stays on GitHub Pages (.github/workflows/pages.yml).
+# Setup steps are in BUILD_STATUS.md.
+[build]
+  command = "echo 'Nothing to build: only the noticeboard service runs here.'"
+  publish = "netlify/public"
+  functions = "netlify/functions"
+  # Each publish uses 15 of the free plan's 300 monthly credits, so skip changes that don't touch
+  # the service. Publishing the same version again (after changing a setting) always goes ahead.
+  ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- netlify netlify.toml src/lib/board.ts src/content/site.ts package.json bun.lock"
+
+[build.environment]
+  NODE_VERSION = "22"

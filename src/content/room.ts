@@ -1,4 +1,4 @@
-export type Section = 'about' | 'projects' | 'experience' | 'education' | 'skills' | 'research' | 'notebook' | 'books' | 'music' | 'travel' | 'artwork' | 'posters' | 'guestbook' | 'balcony';
+export type Section = 'about' | 'projects' | 'experience' | 'education' | 'skills' | 'research' | 'notebook' | 'books' | 'music' | 'travel' | 'artwork' | 'posters' | 'guestbook' | 'reviews' | 'work' | 'balcony';
 export const sections: { id: Section; title: string; object: string; description: string }[] = [
   {id:'about',title:'A little about me',object:'My world',description:'Kerala roots. Melbourne days. A few things in between.'},
   {id:'projects',title:'Things I’ve built',object:'The laptop',description:'From an idea in a notebook to a working product.'},
@@ -12,7 +12,9 @@ export const sections: { id: Section; title: string; object: string; description
   {id:'travel',title:'A world of memories',object:'The globe',description:'Places and stories, added only when I’ve confirmed them.'},
   {id:'artwork',title:'Work in progress',object:'The easel',description:'A space for photographs, sketches and experiments.'},
   {id:'posters',title:'Little influences',object:'The poster wall',description:'Still choosing what goes on this wall.'},
-  {id:'guestbook',title:'Leave a little hello',object:'The corkboard',description:'A small note in my world. Here for seven days.'},
+  {id:'guestbook',title:'The noticeboard',object:'The corkboard',description:'Notes from visitors. Each one stays up for seven days.'},
+  {id:'reviews',title:'Kind words',object:'The noticeboard',description:'What it’s like to work, study or build something with me.'},
+  {id:'work',title:'Contact me for work',object:'The noticeboard',description:'Roles, projects and ideas. This comes straight to me and stays private.'},
   {id:'balcony',title:'A little piece of home',object:'The balcony',description:'Kerala, on a peaceful monsoon day.'},
 ];
 export const navigation: Section[] = ['about','projects','experience','education','skills','research','books','guestbook'];

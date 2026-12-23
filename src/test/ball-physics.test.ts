@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Quaternion, Vector3 } from 'three';
 import { atRest, BALL_RADIUS as R, COLLIDERS, GRAVITY, ROOM, dragBall, floorAt, stepBall, type BallState } from '@/lib/ball-physics';
-import { DESK, deskLegHalf } from '@/lib/furniture-shapes';
+import { CABINET, DESK, deskLegHalf, EASEL, GLOBE, RECORDS } from '@/lib/furniture-shapes';
 
 const down = new Vector3(0, -GRAVITY, 0);
 const ball = (p: [number, number, number], v: [number, number, number] = [0, 0, 0]): BallState => ({ p: new Vector3(...p), v: new Vector3(...v), q: new Quaternion() });
@@ -83,5 +83,19 @@ describe('ball physics', () => {
     expect(Math.min(...s.map(p => p.z))).toBeGreaterThanOrEqual(front + R - 0.03); expect(a.v.z).toBeGreaterThan(0);
     const side = DESK.x + bag.x + bag.halfX; const c = ball([side + 0.6, (bag.bottom + bag.top) / 2, DESK.z + bag.z], [-5, 0, 0]); const t = run(c, 0.3, new Vector3());
     expect(Math.min(...t.map(p => p.x))).toBeGreaterThanOrEqual(side + R - 0.03); expect(c.v.x).toBeGreaterThan(0);
+  });
+  it('bounces off the record console and the keepsake cabinet', () => {
+    const front = RECORDS.z + RECORDS.depth / 2, a = ball([RECORDS.x, R, front + 0.9], [0, 0, -5]); expect(Math.min(...run(a, 0.5).map(p => p.z))).toBeGreaterThanOrEqual(front + R - 0.03);
+    const face = CABINET.x + CABINET.depth / 2, b = ball([face + 1, R, CABINET.z], [-5, 0, 0]); expect(Math.min(...run(b, 0.5).map(p => p.x))).toBeGreaterThanOrEqual(face + R - 0.03);
+  });
+  it('is stopped by the globe table at its foot, not at the edge of its top', () => {
+    const b = ball([GLOBE.x - 1.2, R, GLOBE.z], [4, 0, 0]); const nearest = GLOBE.x - Math.max(...run(b, 0.5).map(p => p.x));
+    expect(nearest).toBeLessThan(GLOBE.topR + R - 0.02); expect(nearest).toBeGreaterThan(GLOBE.column + R - 0.03);
+  });
+  it('rolls between the legs of the easel, but not through its canvas', () => {
+    const at = (x: number, y: number, z: number): [number, number, number] => [EASEL.x + x * Math.cos(EASEL.yaw) + z * Math.sin(EASEL.yaw), y, EASEL.z + z * Math.cos(EASEL.yaw) - x * Math.sin(EASEL.yaw)];
+    const ahead = new Vector3(-Math.sin(EASEL.yaw), 0, -Math.cos(EASEL.yaw)).multiplyScalar(4); const depth = (p: { x: number; z: number }) => (p.x - EASEL.x) * Math.sin(EASEL.yaw) + (p.z - EASEL.z) * Math.cos(EASEL.yaw);
+    const low = ball(at(-0.2, R, 0.7), ahead.toArray()); expect(Math.min(...run(low, 0.4).map(depth))).toBeLessThan(-0.1);
+    const high = ball(at(0, 1.4, 0.7), ahead.toArray()); expect(Math.min(...run(high, 0.3, new Vector3()).map(depth))).toBeGreaterThan(R);
   });
 });

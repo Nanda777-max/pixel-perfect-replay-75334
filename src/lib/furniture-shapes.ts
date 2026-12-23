@@ -54,3 +54,22 @@ export const POTS = {
   corner: { x: 3.6, z: 2.6, r: 0.24, height: 0.42 },
   easel: { x: -3.8, z: 2.85, r: 0.21, height: 0.46 },
 } as const;
+
+/** The record console, facing the room, and the turntable standing on it. */
+export const RECORDS = { x: 3.15, z: 0.45, width: 1.12, depth: 0.6, height: 0.8, leg: 0.13, player: { width: 0.84, depth: 0.56, height: 0.15 } } as const;
+
+/** The round table with the globe: a turned foot and column, open enough for the ball to reach under the top. */
+export const GLOBE = { x: 2.5, z: 2.3, top: 0.64, topR: 0.33, thick: 0.05, foot: { r: 0.25, height: 0.1 }, column: 0.066, centre: 1.02, ball: 0.22, ring: 0.25 } as const;
+
+/** The two-drawer keepsake cabinet, its back to the left wall. `width` runs along the wall. */
+export const CABINET = { x: -3.98, z: -1.35, width: 0.62, depth: 0.46, height: 0.78, drawers: [0.56, 0.24], slide: 0.3 } as const;
+
+/**
+ * The easel, turned towards the room; everything is measured in its own directions (+z faces the painter).
+ * Two front legs and one behind, a tray, the canvas, and a palette hanging from the tray.
+ */
+export const EASEL = {
+  x: -3.45, z: 0.55, yaw: 0.5, height: 2.14,
+  legs: { x: 0.47, z: 0.06, topX: 0.12, lean: 0.075 }, back: { z: -0.62, topZ: -0.12, topY: 1.98 }, bar: 0.5,
+  tray: { y: 0.8, z: 0.075, width: 1.08, depth: 0.16 }, canvas: { width: 0.84, height: 1.05 }, palette: { x: -0.23, y: 0.585, z: 0.175 },
+} as const;

@@ -10,8 +10,6 @@ import { staticHome } from "./plugins/static-home";
 
 const src = path.resolve(__dirname, "src");
 const alias = [
-  // Saving guestbook notes needs a server; the static copy uses a stand-in.
-  { find: "@/lib/guestbook.functions", replacement: path.resolve(__dirname, "pages/guestbook-static.ts") },
   { find: "@", replacement: src },
 ];
 

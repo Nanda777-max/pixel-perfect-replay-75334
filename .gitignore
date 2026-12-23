@@ -33,3 +33,6 @@ dist-ssr
 
 # GitHub Pages build output
 dist-pages
+
+# Local copy of the noticeboard service
+.netlify

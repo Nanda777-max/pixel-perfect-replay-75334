@@ -46,16 +46,6 @@ export function SceneLights({ evening, gallery, colours }: { evening: boolean; g
   </>;
 }
 
-/** The first artwork with an image is shown on the easel's canvas. */
-export function EaselArt() {
-  const first = artwork.find(a => existingImage(a.image));
-  const tex = useSafeTexture(first ? existingImage(first.image) : null);
-  if (!tex) return null;
-  const img = tex.image as HTMLImageElement; const W = 0.82, H = 1.03; const a = img.width / img.height;
-  const [w, h] = a > W / H ? [W, W / a] : [H * a, H];
-  return <group position={[-3.45, 0, 0.55]} rotation={[0, 0.5, 0]}><mesh position={[0, 1.35, 0.089]}><planeGeometry args={[w, h]} /><meshStandardMaterial map={tex} roughness={0.85} /></mesh></group>;
-}
-
 // ── The ball: physics in src/lib/ball-physics.ts; here only input, tilt and rendering ──────
 const R = BALL_RADIUS;
 
@@ -293,40 +283,4 @@ function Headphones() {
 }
 export function DeskAccessories() {
   return <><Mug /><PenHolder /><Calculator /><Notes /><Headphones /></>;
-}
-
-// ── Drawers ─────────────────────────────────────────────────────────────────────────────────
-/** Small cards inside an open drawer: one per object in drawers.ts, or a folded note if empty. */
-function DrawerContents({ drawer }: { drawer: string }) {
-  const items = drawerObjects.filter(o => o.drawer === drawer).slice(0, 3);
-  if (!items.length) return <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0.3]}><planeGeometry args={[0.13, 0.09]} /><meshStandardMaterial color="#f3ecd9" roughness={0.95} /></mesh>;
-  return <>{items.map((o, i) => <DrawerCard key={o.id} image={existingImage(o.image)} index={i} />)}</>;
-}
-function DrawerCard({ image, index }: { image: string | null; index: number }) {
-  const tex = useSafeTexture(image);
-  return <mesh position={[-0.08 + index * 0.08, 0.012 + index * 0.002, 0]} rotation={[-Math.PI / 2, 0, (index - 1) * 0.25]}><planeGeometry args={[0.1, 0.08]} /><meshStandardMaterial map={tex} color={tex ? '#ffffff' : '#f3ecd9'} roughness={0.9} /></mesh>;
-}
-
-/** A two-drawer keepsake cabinet against the left wall, near the window. */
-export function MemoryCabinet({ openDrawer, onDrawer, reduced }: { openDrawer: string | null; onDrawer: (id: string | null) => void; reduced: boolean }) {
-  const ids = ['cabinet-top', 'cabinet-bottom'];
-  const refs = useRef<(Group | null)[]>([]); const [hover, setHover] = useState<string | null>(null);
-  useFrame((_, dt) => refs.current.forEach((g, i) => { if (g) { const target = openDrawer === ids[i] ? 0.3 : 0; g.position.x += (target - g.position.x) * (reduced ? 1 : ease(dt, 7)); } }));
-  const W = 0.62, D = 0.46, H = 0.76;
-  return <group position={[-3.98, 0, -1.35]}>
-    <mesh position={[0, H / 2, 0]} castShadow receiveShadow><boxGeometry args={[D, H, W]} /><meshStandardMaterial color="#9a6b45" roughness={0.6} /></mesh>
-    <mesh position={[0, H + 0.015, 0]} castShadow><boxGeometry args={[D + 0.04, 0.03, W + 0.04]} /><meshStandardMaterial color="#8a5d3b" roughness={0.55} /></mesh>
-    {ids.map((id, i) => <group key={id} position={[D / 2 - 0.2, H - 0.2 - i * 0.32, 0]}>
-      <group ref={el => { refs.current[i] = el; }}
-        onClick={e => { e.stopPropagation(); onDrawer(openDrawer === id ? null : id); }}
-        onPointerOver={e => { e.stopPropagation(); setHover(id); document.body.style.cursor = 'pointer'; }} onPointerOut={() => { setHover(null); document.body.style.cursor = 'auto'; }}>
-        <mesh position={[0.2, 0, 0]} castShadow><boxGeometry args={[0.025, 0.26, W - 0.06]} /><meshStandardMaterial color={hover === id ? '#c49a6c' : '#b58457'} roughness={0.55} /></mesh>
-        <mesh position={[0.225, 0, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.018, 0.018, 0.03, 12]} /><meshStandardMaterial color="#b88a4a" metalness={0.6} roughness={0.3} /></mesh>
-        <mesh position={[0, -0.11, 0]}><boxGeometry args={[0.4, 0.015, W - 0.1]} /><meshStandardMaterial color="#e4d3b0" /></mesh>
-        {[-1, 1].map(s => <mesh key={s} position={[0, -0.06, s * (W - 0.1) / 2]}><boxGeometry args={[0.4, 0.1, 0.012]} /><meshStandardMaterial color="#c9a77c" /></mesh>)}
-        <group position={[0, -0.1, 0]}><DrawerContents drawer={id} /></group>
-        {hover === id && <SceneLabel position={[0.3, 0.25, 0]}><div className="tooltip-label">{openDrawer === id ? 'Close the drawer' : 'Open the drawer'}</div></SceneLabel>}
-      </group>
-    </group>)}
-  </group>;
 }

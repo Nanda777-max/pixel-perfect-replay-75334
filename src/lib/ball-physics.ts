@@ -1,7 +1,7 @@
 // A small, dependency-free physics step for one ball in the room: gravity (which can be tilted),
 // bouncing with energy loss, wall and furniture collisions, rolling friction and rolling spin.
 import { Euler, Quaternion, Vector3 } from 'three';
-import { CHAIR, DESK, deskLegHalf, LOUNGE, POTS, SHELF } from './furniture-shapes';
+import { CABINET, CHAIR, DESK, deskLegHalf, EASEL, GLOBE, LOUNGE, POTS, RECORDS, SHELF } from './furniture-shapes';
 
 export const BALL_RADIUS = 0.17;
 export const GRAVITY = 9.81;
@@ -49,16 +49,36 @@ function loungeColliders(): Solid[] {
   return [{ ...box(bx, bz, body.halfX, body.halfZ, 0.86), yaw }, { ...box(kx, kz, 0.42, 0.14, height, 0.86), yaw }, drum(sx, sz, stool.r, stool.height)];
 }
 
+/** The globe's table (foot, column, round top) and the globe on it. */
+function globeColliders(): Solid[] {
+  const { x, z, top, topR, thick, foot, column, centre, ring } = GLOBE;
+  return [drum(x, z, foot.r, foot.height), drum(x, z, column, top - thick, foot.height), drum(x, z, topR, top, top - thick), drum(x, z, ring, centre + ring, top)];
+}
+
+/** The easel's three legs (the back one slopes, so it is stacked from short pieces), its bar, tray, palette and canvas. */
+function easelColliders(): Solid[] {
+  const { x, z, yaw, legs, back, bar, tray, canvas, palette } = EASEL; const at = (dx: number, dz: number) => { const o = turned(dx, dz, yaw); return [x + o.x, z + o.z] as const; };
+  const plank = (dx: number, dz: number, hx: number, hz: number, top: number, bottom: number): Solid => ({ ...box(...at(dx, dz), hx, hz, top, bottom), yaw });
+  const slope = (y: number) => back.z + (back.topZ - back.z) * (y / back.topY);
+  return [
+    ...[-1, 1].map(s => drum(...at(s * (legs.x - 0.02), legs.z - 0.01), 0.032, tray.y)),
+    ...[0, 0.5, 1, 1.5].map(y => drum(...at(0, slope(y + 0.25)), 0.04, y + 0.5, y)),
+    plank(0, 0.02, legs.x - 0.06, 0.02, bar + 0.03, bar - 0.03), plank(0, tray.z, tray.width / 2, tray.depth / 2, tray.y + 0.03, tray.y - 0.03),
+    plank(palette.x, palette.z, 0.18, 0.02, palette.y + 0.13, palette.y - 0.13), plank(0, -0.01, canvas.width / 2, 0.07, tray.y + canvas.height + 0.08, tray.y + 0.03),
+  ];
+}
+
 /** Everything standing still in the room (room units). */
 export const FIXTURES: Solid[] = [
   ...deskColliders(),
   box(SHELF.x, SHELF.z, SHELF.width / 2 + SHELF.cornice, SHELF.depth / 2 + SHELF.cornice, SHELF.height), // bookcase
   ...loungeColliders(),
-  box(3.15, 0.45, 0.56, 0.24, 0.84),       // side table and turntable
-  box(2.5, 2.3, 0.33, 0.33, 0.95),         // globe table
+  box(RECORDS.x, RECORDS.z, RECORDS.width / 2, RECORDS.depth / 2, RECORDS.height), // record console: too low to roll under
+  box(RECORDS.x, RECORDS.z, RECORDS.player.width / 2, RECORDS.player.depth / 2, RECORDS.height + RECORDS.player.height, RECORDS.height),
+  ...globeColliders(),
   ...Object.values(POTS).map(p => drum(p.x, p.z, p.r, p.height)), // plant pots
-  box(-3.45, 0.55, 0.42, 0.3, 2),          // easel
-  box(-3.98, -1.35, 0.24, 0.32, 0.78),     // memory cabinet
+  ...easelColliders(),
+  box(CABINET.x, CABINET.z, CABINET.depth / 2 + 0.01, CABINET.width / 2 + 0.02, CABINET.height), // keepsake cabinet
 ];
 /** Solid things the ball bounces off. */
 export const COLLIDERS: Solid[] = [...FIXTURES, ...chairSolids];

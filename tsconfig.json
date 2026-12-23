@@ -6,6 +6,8 @@
     "plugins/**/*.ts",
     "pages/**/*.ts",
     "pages/**/*.tsx",
+    "netlify/**/*.ts",
+    "netlify/**/*.mts",
     "vite.pages.config.ts",
     "vitest.config.ts",
     "eslint.config.js"

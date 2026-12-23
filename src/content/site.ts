@@ -6,6 +6,11 @@ const url = 'https://nanda777-max.github.io/pixel-perfect-replay-75334/';
 export const site = {
   /** The one official address. Search engines treat any other copy as a duplicate of this one. */
   url,
+  /**
+   * The address of the noticeboard service on Netlify, such as 'https://my-board.netlify.app'.
+   * Notes, reviews and work enquiries stay switched off while this is empty. See BUILD_STATUS.md.
+   */
+  boardApi: '',
   title: 'My Mindscape · Nanda Kishor Sajeev',
   /** Shown under the title in search results. Keep it under 160 characters or it gets cut off. */
   description: 'Nanda Kishor Sajeev, a Monash data science student in Melbourne, from Kerala, who builds machine-learning systems and deploys them as working products.',
