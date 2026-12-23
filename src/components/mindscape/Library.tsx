@@ -1,158 +1,147 @@
-// The bookshelf, opened: a reading-room library inspired by the "Reading Hour" reference.
-// Books stand spine-out on a ledge; selecting one slides it out and turns its cover to you;
-// opening it swings the cover back into a two-page spread. Everything comes from
-// src/content/books.ts — nothing is invented, and placeholder books stay on the shelf.
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+// The bookshelf, opened: the mahogany bookcase from the room, one category to a shelf.
+// Choosing a spine lifts the book and opens its notes beside the case (a sheet on phones).
+// Everything comes from src/content/books.ts. A field left empty there is simply left out here.
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactElement } from 'react';
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { books as bookData } from '@/content/books';
 import { sections } from '@/content/room';
 import { existingImage } from '@/content/media';
+import { arrange, bind, CLOTHS, facingWidth, filled, isReal, spineLabel, type Book, type CoverStyle, type Stood } from '@/lib/bookshelf';
+import { ornamentsFor, ShelfOrnament } from './ShelfOrnament';
+import { useDialog } from '@/hooks/use-dialog';
+import { useMedia } from '@/hooks/use-media';
+import { useSize } from '@/hooks/use-size';
+import along from '@/assets/mahogany-along.webp';
+import upright from '@/assets/mahogany-upright.webp';
 
-interface Book {
-  status?: string; title: string; author: string; category?: string;
-  whyIChoseIt?: string; favouriteIdea?: string; reflection?: string; cover?: string | null;
-}
-const filled = (v?: string | null) => Boolean(v && v.trim() && !v.includes('[PLACEHOLDER]'));
-const isReal = (b: Book) => filled(b.title);
-const PLACEHOLDER = 'A book I love goes here. Still choosing.';
+const STILL_CHOOSING = 'A book I love goes here. Still choosing.';
+/** Phones held upright: the notes slide up over the case instead of sitting beside it. */
+const TALL = '(max-width:860px) and (orientation:portrait)';
 
-/** Cloth colours for covers and spines, drawn from the room's palette. */
-const CLOTH = [
-  { bg: '#3f5a46', ink: '#f3ecd9' }, { bg: '#b9785f', ink: '#fbf3e4' }, { bg: '#e9dcc0', ink: '#3a3328' },
-  { bg: '#2d3a33', ink: '#e8d9b0' }, { bg: '#8a5d3b', ink: '#f6ead2' }, { bg: '#c9a54f', ink: '#2c2a22' },
-];
+/** Original cover art, drawn on a 150 × 225 board in the ink colour of the cloth. */
+const ART: Record<CoverStyle, ReactElement> = {
+  frame: <><path d="M11 11h128v203H11zM16 16h118v193H16z" fill="none" stroke="currentColor" /><path d="M75 44l9 14-9 14-9-14z" fill="currentColor" opacity=".85" /></>,
+  moon: <><circle cx="75" cy="76" r="44" fill="currentColor" opacity=".92" /><path d="M0 96q38-20 75 0t75 0v129H0z" fill="var(--cloth)" /><path d="M0 110q38-20 75 0t75 0" fill="none" stroke="currentColor" opacity=".5" /></>,
+  bars: <g fill="currentColor">{[0, 1, 2, 3, 4].map(j => <rect key={j} y={24 + j * 19} width={150 - j * 22} height="9" opacity={0.9 - j * 0.14} />)}</g>,
+  arches: <g fill="none" stroke="currentColor" strokeWidth="5">{[58, 45, 32, 19].map((r, j) => <path key={r} d={`M${75 - r} 128V78a${r} ${r} 0 0 1 ${2 * r} 0V128`} opacity={0.95 - j * 0.15} />)}</g>,
+  rise: <><path d="M0 128L150 34V225H0z" fill="currentColor" opacity=".1" /><path d="M0 128L150 34M0 112L118 38" stroke="currentColor" strokeWidth="2" fill="none" /><circle cx="118" cy="38" r="7" fill="currentColor" /></>,
+  dots: <g fill="currentColor">{Array.from({ length: 42 }, (_, i) => <circle key={i} cx={25 + (i % 6) * 20} cy={26 + Math.floor(i / 6) * 17} r={1.6 + (((i % 6) * 3 + Math.floor(i / 6) * 5) % 5) * 1.15} />)}</g>,
+  waves: <g fill="none" stroke="currentColor" strokeWidth="2.4">{[0, 1, 2, 3, 4, 5, 6].map(j => <path key={j} d={`M-5 ${34 + j * 13}q20-16 40 0t40 0 40 0 40 0`} opacity={1 - j * 0.1} />)}</g>,
+};
+
+const clothVars = (book: Book, i: number) => { const c = CLOTHS[bind(book, i).cloth]; return { '--cloth': c.bg, '--ink': c.ink } as CSSProperties; };
 
 function Cover({ book, index }: { book: Book; index: number }) {
-  const art = existingImage(book.cover);
-  const cloth = CLOTH[index % CLOTH.length]!;
-  if (art) return <img className="lb-cover-img" src={art} alt={`Cover of ${book.title}`} loading="lazy" />;
-  return <div className="lb-cover-design" style={{ background: cloth.bg, color: cloth.ink }}>
-    <span className="lb-cover-rule" />
-    {isReal(book) ? <><strong>{book.title}</strong>{filled(book.author) && <em>{book.author}</em>}</> : <><BookOpen size={26} strokeWidth={1.2} /><em>Still choosing</em></>}
-    <span className="lb-cover-rule" />
-  </div>;
+  const picture = existingImage(book.cover);
+  if (picture) return <span className="bk-cover"><img src={picture} alt="" loading="lazy" /></span>;
+  if (!isReal(book)) return <span className="bk-cover bk-cover-blank" style={clothVars(book, index)}><BookOpen strokeWidth={1.2} /></span>;
+  const style = bind(book, index).cover; const n = book.title.length;
+  return <span className={`bk-cover bk-cover-${style}`} style={{ ...clothVars(book, index), '--title': n <= 14 ? 23 : n <= 24 ? 19 : 16.5 } as CSSProperties}>
+    <svg viewBox="0 0 150 225" aria-hidden>{ART[style]}</svg>
+    <span className="bk-cover-text"><strong>{book.title}</strong>{filled(book.author) && <em>{book.author}</em>}</span>
+  </span>;
 }
 
-function Book3D({ book, index, state, onSelect }: { book: Book; index: number; state: 'idle' | 'focused' | 'left' | 'right'; onSelect: () => void }) {
-  const cloth = CLOTH[index % CLOTH.length]!;
-  const label = isReal(book) ? `${book.title}${filled(book.author) ? `, by ${book.author}` : ''}` : `Book ${index + 1}: still choosing`;
-  return <button type="button" className={`lb-slot lb-${state}`} onClick={onSelect} aria-label={state === 'focused' ? `Open ${label}` : label} aria-pressed={state === 'focused'}
-    style={{ '--cloth': cloth.bg, '--ink': cloth.ink, '--tilt': `${(index % 3 - 1) * 1.5}deg` } as CSSProperties}>
-    <span className="lb-book">
-      <span className="lb-face lb-front"><Cover book={book} index={index} /></span>
-      <span className="lb-face lb-back" />
-      <span className="lb-face lb-spine">
-        <span className="lb-spine-band" />
-        <span className="lb-spine-text">{isReal(book) ? book.title : '·  ·  ·'}</span>
-        <span className="lb-spine-band" />
-      </span>
-      <span className="lb-face lb-pages" />
-      <span className="lb-face lb-top" />
-    </span>
+function OnShelf({ book, stood: { index, binding, facing }, picked, onPick }: { book: Book; stood: Stood; picked: boolean; onPick: () => void }) {
+  const real = isReal(book);
+  const name = real ? `${book.title}${filled(book.author) ? `, by ${book.author}` : ''}` : `Book ${index + 1}, still choosing`;
+  const label = real ? spineLabel(book.title, binding) : { lines: ['·  ·  ·'], size: 16 };
+  return <button type="button" className={`bk-book ${facing ? 'is-facing' : `bk-spine bk-spine-${binding.pattern}`}`} aria-label={name} aria-pressed={picked} data-book={index} onClick={onPick}
+    style={{ ...clothVars(book, index), width: facing ? facingWidth(binding) : binding.width, height: binding.height }}>
+    {facing ? <Cover book={book} index={index} /> : <><i /><span style={{ fontSize: label.size }}>{label.lines.map(l => <b key={l}>{l}</b>)}</span></>}
   </button>;
 }
 
-function OpenBook({ book, index, onClose, onPrev, onNext, count }: { book: Book; index: number; onClose: () => void; onPrev: () => void; onNext: () => void; count: number }) {
-  const [open, setOpen] = useState(false);
-  // Mounted closed, then opened on the next frames so the cover visibly swings open.
-  useEffect(() => { const t = setTimeout(() => setOpen(true), 80); return () => clearTimeout(t); }, []);
-  const close = () => { setOpen(false); setTimeout(onClose, 650); };
-  const real = isReal(book);
-  return <div className="lb-reading" role="dialog" aria-modal="true" aria-label={real ? book.title : 'A book still to be chosen'}>
-    <div className={`lb-spread ${open ? 'is-open' : ''}`}>
-      <div className="lb-page lb-page-right">
-        {filled(book.favouriteIdea) ? <><span className="lb-page-label">Favourite idea</span><blockquote>“{book.favouriteIdea}”</blockquote></>
-          : <p className="lb-page-quiet">{real ? 'A favourite idea will be written here.' : PLACEHOLDER}</p>}
-        <span className="lb-folio">{index + 1}</span>
-      </div>
-      <div className="lb-cover-leaf">
-        <div className="lb-leaf-face lb-leaf-front"><Cover book={book} index={index} /></div>
-        <div className="lb-leaf-face lb-leaf-back lb-page">
-          <span className="lb-page-label">{filled(book.category) ? book.category : 'My bookshelf'}</span>
-          <h3>{real ? book.title : 'Still choosing'}</h3>
-          {filled(book.author) && <p className="lb-title-author">{book.author}</p>}
-          <span className="lb-ornament">❦</span>
-        </div>
-      </div>
-    </div>
-    <div className="lb-notes">
-      {filled(book.category) && <span className="eyebrow">{book.category}</span>}
-      <h2>{real ? book.title : 'Still choosing'}</h2>
-      {filled(book.author) && <p className="lb-author">by {book.author}</p>}
-      {!real && <p className="lb-note-text">{PLACEHOLDER}</p>}
-      {filled(book.whyIChoseIt) && <><h4>Why I chose it</h4><p className="lb-note-text">{book.whyIChoseIt}</p></>}
-      {filled(book.reflection) && <><h4>Reflection</h4><p className="lb-note-text">{book.reflection}</p></>}
-      <div className="lb-note-actions">
-        <Button variant="outline" onClick={close}><ArrowLeft size={15} />Back to the shelf</Button>
-        {count > 1 && <span className="lb-pager">
-          <Button variant="ghost" size="icon" aria-label="Previous book" onClick={onPrev}><ChevronLeft /></Button>
-          <span>{index + 1} / {count}</span>
-          <Button variant="ghost" size="icon" aria-label="Next book" onClick={onNext}><ChevronRight /></Button>
-        </span>}
-      </div>
-    </div>
-  </div>;
+interface Note { heading: string; text: string; quote?: boolean }
+function notesOf(book: Book): Note[] {
+  return [
+    ...(filled(book.favouriteIdea) ? [{ heading: 'Favourite idea', text: `“${book.favouriteIdea}”`, quote: true }] : []),
+    ...(filled(book.whyIChoseIt) ? [{ heading: 'Why it’s on the shelf', text: book.whyIChoseIt }] : []),
+    ...(filled(book.reflection) ? [{ heading: 'What stayed with me', text: book.reflection }] : []),
+  ];
 }
+const NoteText = ({ note }: { note: Note }) => <section><h4>{note.heading}</h4><p className={note.quote ? 'bk-quote' : undefined}>{note.text}</p></section>;
 
 export default function Library({ onClose }: { onClose: () => void }) {
   const books = bookData as Book[];
   const section = sections.find(s => s.id === 'books');
-  const categories = useMemo(() => [...new Set(books.filter(isReal).map(b => b.category).filter((c): c is string => filled(c)))], [books]);
-  const [category, setCategory] = useState<string | null>(null);
-  const visible = useMemo(() => books.map((b, i) => ({ b, i })).filter(({ b }) => !category || b.category === category), [books, category]);
-  const [focused, setFocused] = useState<number | null>(null);
-  const [reading, setReading] = useState<number | null>(null);
+  const title = section?.title ?? 'On my bookshelf';
+  const tall = useMedia(TALL); const touch = useMedia('(pointer:coarse)');
+  const dialog = useDialog<HTMLElement>();
+  const [probe, { w: room }] = useSize<HTMLDivElement>();
+  const [shelfArea, { h: caseHeight }] = useSize<HTMLDivElement>();
+  const [sheet, { h: sheetHeight }] = useSize<HTMLElement>();
+  const shelves = useMemo(() => arrange(books, room, tall || touch ? 44 : 0), [books, room, tall, touch]);
+  const rows = Math.max(shelves.length, tall ? Math.floor(caseHeight / 212) : 3);
+  // Beside the case there is always room for a book's notes, so the first one is already out.
+  const [picked, setPicked] = useState<number | null>(() => { const first = books.findIndex(isReal); return first < 0 || window.matchMedia(TALL).matches ? null : first; });
+  const [full, setFull] = useState(false);
   const [closing, setClosing] = useState(false);
+  const book = picked === null ? undefined : books[picked];
+  const notes = book ? notesOf(book) : [];
 
-  const leave = useCallback(() => { setClosing(true); setTimeout(onClose, 320); }, [onClose]);
+  const leave = useCallback(() => { setClosing(true); setTimeout(onClose, 260); }, [onClose]);
+  const pick = useCallback((i: number | null) => { setPicked(i); setFull(false); }, []);
   const step = useCallback((d: number) => {
-    const order = visible.map(v => v.i); const cur = reading ?? focused ?? order[0] ?? 0;
-    const next = order[(order.indexOf(cur) + d + order.length) % order.length] ?? cur;
-    if (reading !== null) setReading(next); setFocused(next);
-  }, [visible, reading, focused]);
+    const order = shelves.flatMap(s => s.books.map(b => b.index)); if (!order.length) return;
+    const at = picked === null ? (d > 0 ? -1 : 0) : order.indexOf(picked);
+    const next = order[(at + d + order.length) % order.length]!; setPicked(next);
+    const spine = shelfArea.current?.querySelector<HTMLElement>(`[data-book="${next}"]`);
+    if (shelfArea.current?.contains(document.activeElement)) spine?.focus({ preventScroll: true });
+  }, [shelfArea, shelves, picked]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { if (reading !== null) setReading(null); else if (focused !== null) setFocused(null); else leave(); }
+      if (e.key === 'Escape') { if (tall && picked !== null) pick(null); else leave(); }
       if (e.key === 'ArrowRight') step(1);
       if (e.key === 'ArrowLeft') step(-1);
-      if (e.key === 'Enter' && focused !== null && reading === null) setReading(focused);
     };
     document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
-  }, [reading, focused, step, leave]);
+  }, [tall, picked, pick, step, leave]);
+  // Keep the chosen book in sight, above the sheet on phones.
+  useEffect(() => {
+    if (picked === null || full) return;
+    shelfArea.current?.querySelector(`[data-book="${picked}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [shelfArea, picked, full, sheetHeight]);
 
-  const stateOf = (i: number): 'idle' | 'focused' | 'left' | 'right' => focused === null ? 'idle' : i === focused ? 'focused' : i < focused ? 'left' : 'right';
-  const select = (i: number) => { if (focused === i) setReading(i); else setFocused(i); };
-  const current = reading !== null ? books[reading] : undefined;
-
-  return <div className={`lb-shade ${closing ? 'is-closing' : ''}`} onClick={leave}>
-    <section className={`lb-window ${reading !== null ? 'is-reading' : ''}`} role="dialog" aria-modal="true" aria-label={section?.title ?? 'My bookshelf'} onClick={e => e.stopPropagation()}>
-      <div className="lb-room" aria-hidden><span className="lb-window-light" /><span className="lb-shelves" /></div>
-      <header className="lb-header">
-        <Button variant="ghost" onClick={leave}><ArrowLeft />Back to the room</Button>
-        <Button variant="ghost" size="icon" aria-label="Close the library" onClick={leave}><X /></Button>
-      </header>
-      <div className="lb-title">
-        <span className="eyebrow">{section?.object ?? 'The bookshelf'}</span>
-        <h2>On my <em>bookshelf</em></h2>
-        <p>{section?.description}</p>
-      </div>
-      {categories.length > 1 && <nav className="lb-categories" aria-label="Book categories">
-        <button aria-pressed={category === null} onClick={() => setCategory(null)}>All</button>
-        {categories.map(c => <button key={c} aria-pressed={category === c} onClick={() => { setCategory(c); setFocused(null); }}>{c}</button>)}
-      </nav>}
-      <div className="lb-stage">
-        <div className="lb-row" style={{ '--count': visible.length } as CSSProperties}>
-          {visible.map(({ b, i }) => <Book3D key={i} book={b} index={i} state={stateOf(i)} onSelect={() => select(i)} />)}
+  const wood = { '--along': `url(${along})`, '--upright': `url(${upright})`, '--rows': rows, '--row': `${caseHeight / rows}px`, '--sheet': `${tall && book && !full ? sheetHeight : 0}px` } as CSSProperties;
+  return <div className={`bk-shade ${closing ? 'is-closing' : ''}`} onClick={leave}>
+    <section ref={dialog} tabIndex={-1} className="bk-window" style={wood} role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()}>
+      <div className="bk-case">
+        <header className="bk-cornice">
+          <Button variant="ghost" className="bk-back" onClick={leave}><ArrowLeft />Back to the room</Button>
+          <h2>{title}</h2>
+          <Button variant="ghost" size="icon" className="bk-close bk-close-case" aria-label="Close the bookcase" onClick={leave}><X /></Button>
+        </header>
+        <div className="bk-shelves" ref={shelfArea}>
+          <div className="bk-probe" ref={probe} />
+          {room > 0 && Array.from({ length: rows }, (_, r) => {
+            const shelf = shelves[r]; const words = r === shelves.length; // the first empty shelf says so
+            const small = room < 420;
+            const spare = (shelf ? shelf.spare : room) - (words ? 230 : 0);
+            return <div key={r} className="bk-row" role="group" aria-label={shelf?.category ?? undefined}>
+              <div className="bk-shelf">
+                {shelf?.books.map(s => <OnShelf key={s.index} book={books[s.index]!} stood={s} picked={picked === s.index} onPick={() => pick(tall && picked === s.index ? null : s.index)} />)}
+                {words && <p className="bk-room-left">Room for the next ones</p>}
+                <span className="bk-ornaments" aria-hidden>{ornamentsFor(spare, r, small ? 1 : 2).map(o => <ShelfOrnament key={o} kind={o} />)}</span>
+              </div>
+              <div className="bk-board">{shelf?.category && <span>{shelf.category}</span>}</div>
+            </div>;
+          })}
         </div>
-        <div className="lb-ledge" aria-hidden />
-        <p className="lb-hint" role="status">{focused === null ? 'Choose a book to take it off the shelf.' : <>Tap the book again to open it · <button className="lb-link" onClick={() => setReading(focused)}>Open</button> · <button className="lb-link" onClick={() => setFocused(null)}>Put it back</button></>}</p>
-        {visible.length > 1 && <div className="lb-shelf-nav">
-          <Button variant="outline" size="icon" aria-label="Previous book" onClick={() => step(-1)}><ChevronLeft /></Button>
-          <Button variant="outline" size="icon" aria-label="Next book" onClick={() => step(1)}><ChevronRight /></Button>
-        </div>}
       </div>
-      {current && reading !== null && <OpenBook key={reading} book={current} index={reading} count={visible.length} onClose={() => setReading(null)} onPrev={() => step(-1)} onNext={() => step(1)} />}
+      <aside ref={sheet} className={`bk-notes ${book ? 'is-out' : ''} ${full ? 'is-full' : ''}`} inert={tall && !book} aria-live="polite">
+        <Button variant="ghost" size="icon" className="bk-close" aria-label={tall ? 'Put the book back' : 'Close the bookcase'} onClick={() => (tall ? pick(null) : leave())}><X /></Button>
+        {book && picked !== null ? <div className="bk-page" key={picked}>
+          <div className="bk-head"><Cover book={book} index={picked} /><div><h3>{isReal(book) ? book.title : 'Still choosing'}</h3>{filled(book.author) && <p>{book.author}</p>}</div></div>
+          {!isReal(book) ? <p className="bk-quiet">{STILL_CHOOSING}</p> : notes[0] ? <NoteText note={notes[0]} /> : null}
+          {notes.length > 1 && <>
+            <div className="bk-rest">{notes.slice(1).map(n => <NoteText key={n.heading} note={n} />)}</div>
+            <Button variant="outline" className="bk-read" aria-expanded={full} onClick={() => setFull(!full)}>{full ? 'Back to the shelf' : 'Read more'}</Button>
+          </>}
+        </div> : !tall && <div className="bk-page"><p className="bk-quiet">{section?.description} Choose one to take it off the shelf.</p></div>}
+        <footer className="bk-pager"><Button variant="outline" onClick={() => step(-1)}><ChevronLeft />Previous</Button><Button variant="outline" onClick={() => step(1)}>Next<ChevronRight /></Button></footer>
+      </aside>
     </section>
   </div>;
 }

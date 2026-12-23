@@ -24,15 +24,23 @@ export default function MusicPlayer({ onClose }: { onClose: () => void }) {
     document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
   }, [onClose]);
 
-  const onDown = (e: React.PointerEvent) => { start.current = e.clientX; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); };
-  const onMove = (e: React.PointerEvent) => { if (start.current !== null) setDrag(e.clientX - start.current); };
+  // The pointer is only captured once it is really dragging. Capturing on the press would take the click away from the arrows and covers.
+  const onDown = (e: React.PointerEvent) => { start.current = e.clientX; };
+  const onMove = (e: React.PointerEvent) => {
+    if (start.current === null) return;
+    if (!e.buttons) { start.current = null; setDrag(0); return; } // let go outside the carousel
+    const moved = e.clientX - start.current;
+    if (!drag && Math.abs(moved) < 6) return;
+    if (!drag) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    setDrag(moved);
+  };
   const onUp = () => { if (Math.abs(drag) > 45) (drag < 0 ? musicPlayer.next : musicPlayer.previous)(); start.current = null; setDrag(0); };
 
   return <div className="panel-shade music-shade" onClick={onClose}>
     <section className="music-deck" role="dialog" aria-modal="true" aria-label="On the turntable" onClick={e => e.stopPropagation()}>
       <header className="music-header"><Button variant="ghost" onClick={onClose}><ArrowLeft />Back to the room</Button><div><span className="eyebrow">The record player</span><h2>On the turntable</h2></div><Button variant="ghost" size="icon" aria-label="Close music player" onClick={onClose}><X /></Button></header>
 
-      <div className="carousel" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} aria-roledescription="carousel">
+      <div className="carousel" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onDragStart={e => e.preventDefault()} aria-roledescription="carousel">
         {music.map((t, i) => {
           let offset = i - player.index; const n = music.length;
           if (offset > n / 2) offset -= n; if (offset < -n / 2) offset += n;
@@ -41,7 +49,7 @@ export default function MusicPlayer({ onClose }: { onClose: () => void }) {
           return <button type="button" key={t.id} className="album-card" data-active={i === player.index} aria-label={`${t.title || 'Coming soon'}${t.artist ? ' by ' + t.artist : ''}`} aria-current={i === player.index}
             onClick={() => { if (Math.abs(drag) < 5) musicPlayer.select(i); }}
             style={{ transform: `translateX(calc(-50% + ${o * 62}%)) rotateY(${-o * 24}deg) scale(${1 - Math.min(Math.abs(o), 2) * 0.13})`, zIndex: 10 - Math.round(Math.abs(o) * 2), opacity: 1 - Math.min(Math.abs(o), 2) * 0.28, transition: drag ? 'none' : undefined }}>
-            <SafeImage src={t.albumArt} alt={t.album ? `${t.album} cover` : `${t.title} cover`} fit="cover" ratio="1 / 1" fallback={<div className="album-art-placeholder"><Disc3 size={44} strokeWidth={1} /></div>} />
+            <SafeImage src={t.albumArt} alt={`Artwork for ${t.title || 'a song still being chosen'}`} fit="cover" ratio="1 / 1" fallback={<div className="album-art-placeholder"><Disc3 size={44} strokeWidth={1} /></div>} />
             <span className="album-card-title">{t.title || 'Coming soon'}</span>
             <span className="album-card-artist">{t.artist || 'Track still being chosen'}</span>
           </button>;
@@ -54,7 +62,7 @@ export default function MusicPlayer({ onClose }: { onClose: () => void }) {
         <div className="track-info"><strong>{track?.title || 'Coming soon'}</strong><span>{[track?.artist, track?.album].filter(Boolean).join(' · ') || 'This slot is waiting for a song.'}</span></div>
         <div className="transport">
           <Button variant="ghost" size="icon" aria-label="Previous track" onClick={musicPlayer.previous}><SkipBack /></Button>
-          <Button size="icon" className="play-button" aria-label={player.playing ? 'Pause' : 'Play'} disabled={!track?.audioFile} title={track?.audioFile ? undefined : 'No audio file for this track'} onClick={() => musicPlayer.toggle()}>{player.playing ? <Pause /> : <Play />}</Button>
+          <Button size="icon" className="play-button" aria-label={player.playing ? 'Pause' : track?.audioFile || !embed ? 'Play' : 'Open the Spotify player'} disabled={!track?.audioFile && !embed} title={track?.audioFile ? undefined : embed ? 'Open the Spotify player' : 'No audio file for this track'} onClick={() => { if (track?.audioFile) musicPlayer.toggle(); else setShowEmbed(true); }}>{player.playing ? <Pause /> : <Play />}</Button>
           <Button variant="ghost" size="icon" aria-label="Next track" onClick={musicPlayer.next}><SkipForward /></Button>
         </div>
         {track?.audioFile && <div className="progress-row">
@@ -69,7 +77,7 @@ export default function MusicPlayer({ onClose }: { onClose: () => void }) {
         {embed && <div className="external-playback">
           {showEmbed ? <iframe title={`${track?.title ?? 'Track'} on Spotify`} src={embed} width="100%" height="152" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" />
             : <Button variant="outline" onClick={() => setShowEmbed(true)}><Play size={14} />Load the Spotify player</Button>}
-          <small>Plays inside Spotify’s own player. Full tracks need a Spotify login; otherwise Spotify plays a preview. The turntable only spins for local audio.</small>
+          <small>Plays in Spotify’s own player. Without a Spotify login you hear a preview.</small>
         </div>}
         {track?.externalUrl && <a className="external-link" href={track.externalUrl} target="_blank" rel="noreferrer">Listen externally <ArrowUpRight size={13} /><small>Opens in a new tab</small></a>}
         {!ready && <p className="track-description">Songs will appear here as they’re added.</p>}

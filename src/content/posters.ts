@@ -25,9 +25,9 @@ export const posters: Poster[] = [
   { id: 'the-departed', title: 'The Departed', type: 'movie', image: '/images/posters/the-departed.jpg',
     description: 'A Boston crime thriller in which an undercover officer and a mole inside the police race to unmask each other.' },
   { id: 'spider-man', title: 'Spider-Man', type: 'character', image: '/images/posters/spider-man.jpg',
-    description: 'A superhero whose story balances responsibility, identity and everyday life. This is Miles Morales, from Into the Spider-Verse.' },
+    description: 'A superhero whose story balances responsibility, identity and everyday life. This is the cover of Amazing Fantasy #15 (1962), his first appearance.' },
   { id: 'percy-jackson', title: 'Percy Jackson', type: 'character', image: '/images/posters/percy-jackson.jpg',
-    description: 'A son of Poseidon finding his place between the modern world and the gods and monsters of Greek myth.' },
+    description: 'A son of Poseidon finding his place between the modern world and the gods and monsters of Greek myth. Portrait by Viktoria Ridzel.' },
 ];
 
 /** Wall area the posters share, in metres (width along the wall × height). */

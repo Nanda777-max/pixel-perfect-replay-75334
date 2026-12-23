@@ -29,10 +29,10 @@ You never need to edit anything in `src/components/`.
 | Desk notes | none | `desk.ts` | Clicking a note on the desk shows its text. |
 | Project screenshots | `public/images/projects/` | `projects.ts` (`Images:` line) | Files named on a project's `Images:` line appear in its **Visualisations** tab in the laptop workspace. Any image in the folder also shows as a gallery. |
 | Education frame photo | `public/images/education/monash.jpg` | none | Replaces the designed certificate-style card on the wall and in the education view. |
-| Journey frame photo | `public/images/experience/tcs.jpg` | none | Replaces the designed timeline on the wall and in the journey view. No ID numbers visible. |
+| Journey frame photo | `public/images/experience/tcs.jpg` | none | Replaces the designed timeline in the frame on the wall. The journey window itself shows the map. No ID numbers visible. |
 | Research figure | `public/images/projects/ieee-figure.png` | none | Replaces the designed paper preview on the wall and in the research view. |
 | Education / experience / balcony photos | `public/images/education/`, `…/experience/`, `…/balcony/` | none | Every image appears as a gallery in that panel, automatically. |
-| Books and covers | `public/images/books/` | `books.ts` | Each entry is a book on the library shelf; `cover` shows the image on its front. |
+| Books and covers | `public/images/books/` | `books.ts` | Each entry is a book in the bookcase; `cover` replaces its designed cover. |
 | Social links | none | `social.ts` | GitHub, LinkedIn and Instagram everywhere on the site. |
 | Notes, reviews and work enquiries | none | `site.ts` (`boardApi`) | Written by visitors, not by you. Switched off until the service address is filled in. See section 21. |
 | Site icon | `public/` | none | `nks-icon.png` and the sizes made from it. |
@@ -112,7 +112,7 @@ Folders for `india`, `australia` and `uae` are already there, waiting for photos
 Clicking the highlighted country opens the album. Visitors can step through photos, tap one to enlarge it, and return to the globe.
 
 ## 8. Add a music track
-In `src/content/music.ts`, replace a placeholder entry:
+In `src/content/music.ts`, add an entry to the list:
 
 ```ts
 {
@@ -124,7 +124,6 @@ In `src/content/music.ts`, replace a placeholder entry:
   spotifyUrl: 'https://open.spotify.com/track/…', // optional
   externalUrl: 'https://…',                    // optional
   audioFile: '/audio/example-track.mp3',       // optional, only audio you have the rights to share
-  description: 'Why I like it.',               // optional
 },
 ```
 
@@ -172,6 +171,9 @@ To add a new screenshot, add its filename to that `Images:` line. When a project
 - **Laptop:** everything comes from `src/content/projects.ts`. Keep the `Project N:` headings and the `Overview:`, `Problem:`, `Approach:`, `Implementation:`, `Results:`, `Findings:`, `Tech:`, `GitHub:`, `Live demo:` labels. A project's GitHub link is what shows the "Public" badge and the clone command. Projects show in the order they are numbered. For empty "Coming soon" cards at the end, add a last line such as `Projects 8+: Provide two empty slots`.
 - **Education:** `src/content/education.ts`. The wall card uses the first degree's title, university, place and years, plus its status in brackets, e.g. `(in progress)`.
 - **My Journey:** `src/content/experience.ts`, newest role first. Each role starts with `Role, Company, Place, Mon YYYY – Mon YYYY` and is followed by its bullet lines and a `Tools:` line.
+  - The window is a map. Study comes from `education.ts` and work from `experience.ts`, grouped by the place named in each first line. Remote work goes under the place you were living in when it started.
+  - `src/content/journey.ts` holds the places. For a new city, add a line with its name, longitude and latitude, for example `{ name: 'Sydney', lon: 151.21, lat: -33.87, label: 'left' }`. `includes` lists other towns that belong to the same place, and `label` is the side of the dot the name sits on. A city that isn't in the list still gets its chapter, only without a dot.
+  - The large numbers (such as 5,000+ qualified leads) are read from the text of the role by the list at the bottom of the same file. Change the number in the text and the map follows.
 - **Research:** `src/content/research.ts`. Replace `[PLACEHOLDER]` after `Paper title:`, `Plain-English summary:`, and `My contribution:`. The wall preview then shows the real title. Keep each label before the colon exactly as it is: labels can only contain letters, spaces and hyphens, so a label like `Summary (2 sentences):` would be ignored.
 
 ---
@@ -185,30 +187,32 @@ To add a new screenshot, add its filename to that `Images:` line. When a project
 - **Social links** live only in `src/content/social.ts`. Change a `url` or `handle` there and the header, the menu, the About panel and the laptop workspace all update. The order of the list is the order on the site.
 - **The GitHub avatar** in the laptop workspace is `githubAvatar` in the same file. It points to GitHub's own copy of your profile picture (by your account number), so changing your picture on GitHub updates the site automatically. To use a different image instead, put it in `public/images/profile/` and set `githubAvatar` to that path, for example `'/images/profile/github-avatar.jpg'`. Your website portrait (`public/images/profile/portrait.jpg`) is separate and unaffected.
 
-## 16. Add a book to the library
-Each entry in `src/content/books.ts` is one book on the shelf, in order. Replace a placeholder entry (one with `"title": ""`) with your book:
+## 16. Add a book to the bookcase
+Each entry in `src/content/books.ts` is one book, in order. Copy an entry, add it to the list and change the text:
 
 ```ts
 {
   "status": "ready",
   "title": "Thinking, Fast and Slow",
   "author": "Daniel Kahneman",
-  "category": "Favourite books",
+  "category": "How people think",
   "whyIChoseIt": "Why it made the shelf.",
   "favouriteIdea": "The idea that stayed with me, in a sentence or two.",
   "reflection": "What I took from it.",
-  "cover": "/images/books/thinking-fast-and-slow.jpg"
+  "cover": null,
+  "colour": "green",
+  "coverStyle": "arches"
 },
 ```
 
-- A book with a `title` shows it on its spine and its cover; leave `title` empty to keep a "Still choosing" placeholder book on the shelf.
-- Any field you leave empty is simply left out when the book is opened. Nothing is filled in for you.
-- `favouriteIdea` appears as the quote on the right-hand page; `whyIChoseIt` and `reflection` appear beside the open book.
-- If books have more than one `category`, category buttons appear above the shelf automatically.
-- To add a seventh book, copy any entry and add it to the list.
+- **Shelves:** each `category` gets its own shelf with a brass label, in the order the categories first appear. A category that outgrows its shelf carries on to the next, and the case grows with it.
+- **Notes:** `whyIChoseIt` appears under "Why it's on the shelf", `favouriteIdea` as a quote, and `reflection` under "What stayed with me". Any field you leave empty is left out. Nothing is filled in for you.
+- **Look:** `colour` is one of `green`, `tan`, `sage`, `forest`, `terracotta`, `blue`, `cream`, `gold`, `burgundy`. `coverStyle` is one of `frame`, `moon`, `bars`, `arches`, `rise`, `dots`, `waves`. Leave both out and the bookcase picks for you.
+- **Placeholder:** a book with an empty `title` stays on the shelf as "still choosing".
+- **Spines:** long titles take two lines. Where there is room, one book on each shelf stands with its cover facing out.
 
 ## 17. Add a book cover
-Save the cover (portrait shape, about 600×900, JPG or WebP) in `public/images/books/`, for example `thinking-fast-and-slow.jpg`, and set that book's `"cover"` to `"/images/books/thinking-fast-and-slow.jpg"`. Without a cover, the book gets a designed cloth cover with its title and author.
+Books get a designed cover with their title and author, so a picture is optional. To use one, save it (portrait shape, about 600×900, JPG or WebP) in `public/images/books/`, for example `thinking-fast-and-slow.jpg`, and set that book's `"cover"` to `"/images/books/thinking-fast-and-slow.jpg"`. Published covers belong to their publishers, so add a line to `CREDITS.md` if you use one.
 
 ## 18. Add memories to the drawers
 There are three drawers: the **desk drawer** (`desk`) and the **top** and **bottom drawers** of the little green cabinet by the window (`cabinet-top`, `cabinet-bottom`). Click one in the room to slide it open; a tray shows what's inside.

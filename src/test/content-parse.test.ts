@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseProjects, parseEducation, parseExperience, parseResearch } from '@/content/parse';
+import { parseAbout, parseProjects, parseEducation, parseExperience, parseResearch } from '@/content/parse';
 
 describe('content parsers', () => {
   it('reads every project without inventing values', () => {
@@ -28,6 +28,17 @@ describe('content parsers', () => {
     expect(project('Conversational')?.role).toBeUndefined();
     expect(project('Conversational')?.github).toBeUndefined();
     expect(comingSoon).toBe(0);
+  });
+  it('states the same facts as the CV', () => {
+    const { projects } = parseProjects();
+    const [worldCup, chatbot] = ['FIFA', 'Conversational'].map(t => projects.find(p => p.title.startsWith(t)));
+    expect(worldCup?.results).toContain('25/32 in the knockouts');
+    expect(worldCup?.results).toContain('38/72 in the group stage');
+    expect(JSON.stringify([worldCup, parseAbout()])).not.toMatch(/live through/); // the API only went live during the knockouts
+    expect(chatbot?.tech).toEqual(['Python', 'PyTorch', 'NLTK', 'Streamlit']);
+    expect(JSON.stringify(chatbot)).not.toContain('Flask');
+    expect(parseEducation()[0]?.details.join(' ')).toContain('WAM 79 (Distinction); 6 High Distinctions');
+    expect(JSON.stringify(parseExperience())).not.toMatch(/production|live operational/);
   });
   it('reads education and experience headers', () => {
     const [master, btech] = parseEducation();
