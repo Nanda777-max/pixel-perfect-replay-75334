@@ -315,10 +315,13 @@
 .drawer-items{display:grid;gap:12px;max-height:46vh;overflow:auto}.drawer-item{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:start}.drawer-item h4{margin:2px 0 4px;font-size:15px;font-weight:500}.drawer-item p{margin:0;font-size:13px;line-height:1.6;color:var(--muted-foreground)}
 .drawer-item-blank{aspect-ratio:4/3;border-radius:6px;background:repeating-linear-gradient(45deg,var(--secondary) 0 6px,var(--muted) 6px 12px)}
 .drawer-story{margin-top:6px;padding:0;background:none;border:0;color:var(--primary);font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.drawer-story-text{margin-top:6px!important;color:var(--foreground)!important}
-.motion-toggle{position:absolute;left:12px;bottom:14px;z-index:7;display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:calc(100% - 210px)}
+.motion-toggle{position:absolute;left:12px;bottom:14px;z-index:7;display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:calc(96% - 275px)}
 .motion-toggle button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:color-mix(in oklch,var(--background) 80%,transparent);backdrop-filter:blur(8px);font:inherit;font-size:12px;color:var(--foreground);cursor:pointer}.motion-toggle button[aria-pressed=true]{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
 .motion-toggle span{font-size:11px;color:var(--muted-foreground);background:var(--background);padding:4px 8px;border-radius:6px}
 .note-label{white-space:normal;max-width:220px;font-family:var(--font-display);font-size:15px;font-style:italic}
+/* Upright phones and tablets: the motion button sits above the room controls and label, and steps aside for the tilt pad or an open drawer. */
+@media(min-height:521px){.motion-toggle{bottom:66px;max-width:calc(100% - 24px)}.room-stage:has(.tilt-pad,.drawer-tray) .motion-toggle{display:none}}
+@media(min-width:641px) and (min-height:521px){.motion-toggle{left:4%;bottom:78px}}
 @media(max-width:640px){.drawer-tray{bottom:70px}.drawer-item{grid-template-columns:80px 1fr}}
 /* My world, in words: the readable version of the room, under the discovery band. */
 .in-words{display:grid;grid-template-columns:minmax(260px,1fr) 2fr;gap:28px 64px;padding:56px 4% 60px;border-top:1px solid var(--border);background:var(--background);line-height:1.65}
