@@ -16,4 +16,7 @@ if (!Home) throw new Error('The home route has no component.');
 const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: Home });
 const router = createRouter({ routeTree: rootRoute.addChildren([homeRoute]), basepath: import.meta.env.BASE_URL });
 
+// The page already shows the same content as plain HTML (plugins/static-home.ts). Getting the route
+// ready first means the live page replaces it in one step, without a blank moment in between.
+await router.load();
 createRoot(document.getElementById('root')!).render(<StrictMode><RouterProvider router={router} /></StrictMode>);

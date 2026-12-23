@@ -5,6 +5,7 @@ import { projects as projectsSource } from './projects';
 import { education as educationSource } from './education';
 import { experience as experienceSource } from './experience';
 import { research as researchSource } from './research';
+import { about as aboutSource } from './about';
 import { existingImage } from './media';
 
 const isPlaceholder = (v: string) => v.includes('[PLACEHOLDER]');
@@ -17,6 +18,24 @@ function imagePaths(value: string) {
   const files = value.match(/[\w/.-]+\.(?:png|jpe?g|webp|avif)/gi) ?? [];
   let dir = '';
   return files.map(f => { if (f.includes('/')) { dir = f.replace(/^public\//, '/').replace(/[^/]+$/, ''); return f.replace(/^public\//, '/'); } return dir + f; });
+}
+
+// ── About ───────────────────────────────────────────────────────────────────
+export interface AboutInfo { headline?: string; bio?: string; lookingFor?: string; basedIn?: string }
+
+export function parseAbout(text = aboutSource.text): AboutInfo {
+  const info: AboutInfo = {};
+  for (const line of lines(text)) {
+    const f = field(line); if (!f || !f.value || isPlaceholder(f.value)) continue;
+    const v = clean(f.value);
+    switch (f.key) {
+      case 'Headline': info.headline = v; break;
+      case 'Bio': info.bio = v; break;
+      case 'Currently looking for': info.lookingFor = v; break;
+      case 'Based in': info.basedIn = v; break;
+    }
+  }
+  return info;
 }
 
 // ── Projects ────────────────────────────────────────────────────────────────

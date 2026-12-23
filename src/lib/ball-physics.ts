@@ -1,6 +1,7 @@
 // A small, dependency-free physics step for one ball in the room: gravity (which can be tilted),
 // bouncing with energy loss, wall and furniture collisions, rolling friction and rolling spin.
 import { Euler, Quaternion, Vector3 } from 'three';
+import { DESK, deskLegHalf } from './furniture-shapes';
 
 export const BALL_RADIUS = 0.17;
 export const GRAVITY = 9.81;
@@ -10,10 +11,23 @@ const ROLLING_FRICTION = 0.85; // per second, while touching the floor
 export interface Box { min: Vector3; max: Vector3 }
 const box = (cx: number, cz: number, hx: number, hz: number, top: number, bottom = 0): Box => ({ min: new Vector3(cx - hx, bottom, cz - hz), max: new Vector3(cx + hx, top, cz + hz) });
 
+/** The desk's legs, the bars between them, its top and rails, the drawer's housing and the bag. */
+function deskColliders(): Box[] {
+  const { x, z, width, depth, height, rail, legX, legZ, stretcher, housing, bag } = DESK;
+  const half = deskLegHalf(BALL_RADIUS); // the legs taper: use their thickness where a rolling ball touches them
+  const bar = (cx: number, cz: number, hx: number, hz: number) => box(cx, cz, hx, hz, stretcher.y + stretcher.height / 2, stretcher.y - stretcher.height / 2);
+  return [
+    ...[-legX, legX].flatMap(lx => [-legZ, legZ].map(lz => box(x + lx, z + lz, half, half, height))),
+    ...[-legX, legX].map(lx => bar(x + lx, z, stretcher.half, legZ)), bar(x, z, legX, stretcher.half),
+    box(x, z, width / 2, depth / 2, height, rail),
+    box(x + (housing.minX + housing.maxX) / 2, z + (housing.minZ + housing.maxZ) / 2, (housing.maxX - housing.minX) / 2, (housing.maxZ - housing.minZ) / 2, rail, housing.bottom),
+    box(x + bag.x, z + bag.z, bag.halfX, bag.halfZ, bag.top, bag.bottom),
+  ];
+}
+
 /** Solid things the ball bounces off: approximate boxes around the furniture (room units). */
 export const COLLIDERS: Box[] = [
-  ...[-2.88, -0.42].flatMap(x => [-2.96, -1.74].map(z => box(x, z, 0.07, 0.07, 1.38))), // desk legs
-  box(-1.65, -2.35, 1.32, 0.7, 1.4, 1.16),  // desk top and drawer
+  ...deskColliders(),
   box(-1.55, -0.9, 0.45, 0.45, 1.4),       // desk chair
   box(3.2, -2.5, 0.6, 0.38, 2.6),          // bookshelf
   box(1.7, 1.35, 0.72, 0.78, 1.0),         // lounge chair

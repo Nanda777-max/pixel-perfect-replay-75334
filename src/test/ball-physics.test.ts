@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Quaternion, Vector3 } from 'three';
 import { atRest, BALL_RADIUS as R, COLLIDERS, GRAVITY, ROOM, dragBall, floorAt, stepBall, type BallState } from '@/lib/ball-physics';
+import { DESK, deskLegHalf } from '@/lib/furniture-shapes';
 
 const down = new Vector3(0, -GRAVITY, 0);
 const ball = (p: [number, number, number], v: [number, number, number] = [0, 0, 0]): BallState => ({ p: new Vector3(...p), v: new Vector3(...v), q: new Quaternion() });
@@ -51,8 +52,36 @@ describe('ball physics', () => {
     expect(b.p.x).toBeLessThan(shelf.min.x); expect(b.p.z).toBeCloseTo(ROOM.minZ + R, 3);
   });
   it('cannot be dragged through a desk leg or out of the room', () => {
-    const b = ball([-2.88, 0.55, -1.2]); dragBall(b, new Vector3(-2.88, 0.55, -2.2));
-    expect(Math.abs(b.p.z - -1.74)).toBeGreaterThanOrEqual(0.07 + R - 1e-3);
+    const legX = DESK.x - DESK.legX, legZ = DESK.z + DESK.legZ;
+    const b = ball([legX, 0.55, -1.2]); dragBall(b, new Vector3(legX, 0.55, -2.2));
+    expect(Math.hypot(b.p.x - legX, b.p.z - legZ)).toBeGreaterThanOrEqual(deskLegHalf(R) + R - 1e-3);
     dragBall(b, new Vector3(-9, 0.55, 9)); expect(b.p.x).toBeGreaterThanOrEqual(ROOM.minX + R - 1e-6); expect(b.p.z).toBeLessThanOrEqual(ROOM.maxZ - R + 1e-6);
+  });
+  it('bounces off a desk leg', () => {
+    const legX = DESK.x + DESK.legX, legZ = DESK.z + DESK.legZ; const b = ball([legX, R, -0.6], [0, 0, -5]); const s = run(b, 1);
+    const nearest = Math.min(...s.map(p => Math.hypot(p.x - legX, p.z - legZ)));
+    expect(nearest).toBeGreaterThanOrEqual(deskLegHalf(R) + R - 0.02); expect(nearest).toBeLessThan(deskLegHalf(R) + R + 0.02);
+    expect(b.v.z).toBeGreaterThan(0);
+  });
+  it('rolls right through under the desk, beneath the bars between its legs', () => {
+    const z = DESK.z + 0.25; const b = ball([0.4, R, z], [-6, 0, 0]); const s = run(b, 1);
+    expect(Math.min(...s.map(p => p.x))).toBeLessThan(DESK.x - DESK.width / 2);
+    const under = s.filter(p => p.x > DESK.x - DESK.width / 2); // past the desk it may brush the plant
+    expect(Math.max(...under.map(p => Math.abs(p.z - z)))).toBeLessThan(0.01);
+  });
+  it('hits the bar between the desk legs when thrown at its height', () => {
+    const { y, half } = DESK.stretcher; const barX = DESK.x + DESK.legX; const b = ball([0.2, y, DESK.z - 0.3], [-6, 0, 0]); const s = run(b, 0.3, new Vector3());
+    expect(Math.min(...s.map(p => p.x))).toBeGreaterThanOrEqual(barX + half + R - 0.03); expect(b.v.x).toBeGreaterThan(0);
+  });
+  it('lands on the desk top and stays there', () => {
+    const b = ball([DESK.x, 2.2, DESK.z]); run(b, 5);
+    expect(b.p.y).toBeCloseTo(DESK.height + R, 2);
+  });
+  it('bounces off the drawer housing and the bag hanging at the side', () => {
+    const { housing, bag } = DESK; const y = housing.bottom + 0.05;
+    const front = DESK.z + housing.maxZ; const a = ball([DESK.x + (housing.minX + housing.maxX) / 2, y, front + 0.5], [0, 0, -5]); const s = run(a, 0.3, new Vector3());
+    expect(Math.min(...s.map(p => p.z))).toBeGreaterThanOrEqual(front + R - 0.03); expect(a.v.z).toBeGreaterThan(0);
+    const side = DESK.x + bag.x + bag.halfX; const c = ball([side + 0.6, (bag.bottom + bag.top) / 2, DESK.z + bag.z], [-5, 0, 0]); const t = run(c, 0.3, new Vector3());
+    expect(Math.min(...t.map(p => p.x))).toBeGreaterThanOrEqual(side + R - 0.03); expect(c.v.x).toBeGreaterThan(0);
   });
 });

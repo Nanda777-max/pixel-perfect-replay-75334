@@ -212,7 +212,8 @@ export function LaptopScreen() {
   // The overlay sits 0.006 in front of the lid so the lid can't hide it from steep angles.
   return <group scale={0.44}>
     <mesh position={[0.3, 0.199 + 0.41 * 0.006, -0.443 + 0.91 * 0.006]} rotation={[-0.424, 0, 0]} renderOrder={1}>
-      <planeGeometry args={[0.52, 0.289]} /><meshBasicMaterial map={screen} color={screen ? '#ffffff' : '#1d2f2a'} toneMapped={false} polygonOffset polygonOffsetFactor={-2} />
+      {/* The key makes a fresh material once the picture arrives: one compiled without a picture never shows it. */}
+      <planeGeometry args={[0.52, 0.289]} /><meshBasicMaterial key={screen ? 'picture' : 'blank'} map={screen} color={screen ? '#ffffff' : '#1d2f2a'} toneMapped={false} polygonOffset polygonOffsetFactor={-2} />
     </mesh>
   </group>;
 }

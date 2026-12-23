@@ -3,19 +3,17 @@
 // Personal content comes from src/content (artwork.ts, drawers.ts, desk.ts); nothing is invented.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
-import { AmbientLight, Box3, CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, Matrix4, Mesh, MeshStandardMaterial, Object3D, Plane, PlaneGeometry, Quaternion, Ray, SRGBColorSpace, Vector2, Vector3 } from 'three';
+import { AmbientLight, CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, Matrix4, Mesh, MeshStandardMaterial, Plane, Quaternion, Ray, SRGBColorSpace, Vector2, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { SceneLabel } from './SceneLabel';
 import { useSafeTexture } from './RoomObjects';
 import { artwork } from '@/content/artwork';
-import { existingImage, withBase } from '@/content/media';
+import { existingImage } from '@/content/media';
 import { drawerObjects } from '@/content/drawers';
 import { deskNotes } from '@/content/desk';
 import { motion, shakeQueue } from '@/lib/motion';
 import { atRest, BALL_RADIUS, dragBall, GRAVITY, roomGravity, SPAWN, stepBall } from '@/lib/ball-physics';
 import { MAX_TILT, roomTilt, tiltApplied, tiltHold, tiltTarget } from '@/lib/room-tilt';
-import type { Section } from '@/content/room';
 
 type Vec = [number, number, number];
 const breeze = (t: number, phase = 0) => Math.sin(t * 1.1 + phase) * 0.6 + Math.sin(t * 0.47 + phase * 1.7) * 0.4;
@@ -253,7 +251,7 @@ function Mug() {
   return <group ref={g} position={[-0.5, DESK_Y, -1.92]} scale={S} onClick={e => { e.stopPropagation(); turn.current += Math.PI * 0.75; }} {...bind}>
     <mesh position={[0, 0.06, 0]} castShadow><cylinderGeometry args={[0.055, 0.05, 0.12, 24]} /><meshStandardMaterial color="#e3b6a6" roughness={0.6} /></mesh>
     <mesh position={[0, 0.115, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.048, 24]} /><meshStandardMaterial color="#5a3a26" roughness={0.3} /></mesh>
-    <mesh position={[0.064, 0.062, 0]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.03, 0.009, 8, 16, Math.PI]} /><meshStandardMaterial color="#e3b6a6" roughness={0.6} /></mesh>
+    <mesh position={[0.05, 0.062, 0]} rotation={[0, 0, -Math.PI / 2]} castShadow><torusGeometry args={[0.032, 0.009, 10, 20, Math.PI]} /><meshStandardMaterial color="#e3b6a6" roughness={0.6} /></mesh>
     {hover && <SceneLabel position={[0, 0.3, 0]}><div className="tooltip-label">Coffee, always</div></SceneLabel>}
   </group>;
 }
@@ -386,30 +384,5 @@ export function MemoryCabinet({ openDrawer, onDrawer, reduced }: { openDrawer: s
         {hover === id && <SceneLabel position={[0.3, 0.25, 0]}><div className="tooltip-label">{openDrawer === id ? 'Close the drawer' : 'Open the drawer'}</div></SceneLabel>}
       </group>
     </group>)}
-  </group>;
-}
-
-/** The desk model with its own drawer able to slide open. Clicking the drawer opens it; clicking the desk opens "skills". */
-export function DeskWithDrawer({ url, position, height, openDrawer, onDrawer, onSelect, reduced }: { url: string; position: Vec; height: number; openDrawer: string | null; onDrawer: (id: string | null) => void; onSelect: (id: Section) => void; reduced: boolean }) {
-  const { scene } = useGLTF(withBase(url));
-  const { model, drawer, rest } = useMemo(() => {
-    const c = scene.clone(true); const b = new Box3().setFromObject(c); const size = b.getSize(new Vector3()); const centre = b.getCenter(new Vector3()); const k = height / size.y;
-    c.position.set(-centre.x * k, -b.min.y * k, -centre.z * k); c.scale.setScalar(k);
-    c.traverse(o => { if (o instanceof Mesh) { o.castShadow = true; o.receiveShadow = true; } });
-    const d = c.getObjectByName('drawer') ?? null;
-    // A folded note sits inside the drawer (drawer's own units; the drawer is 0.2 wide and 0.18 deep).
-    if (d) { const note = new Mesh(new PlaneGeometry(0.1, 0.07), new MeshStandardMaterial({ color: '#f3ecd9', roughness: 0.95 })); note.position.set(0.1, 0.051, 0.09); note.rotation.set(-Math.PI / 2, 0, 0.2); d.add(note); }
-    return { model: c, drawer: d, rest: d ? d.position.z : 0 };
-  }, [scene, height]);
-  const open = openDrawer === 'desk';
-  useFrame((_, dt) => { if (drawer) drawer.position.z += ((open ? rest + 0.16 : rest) - drawer.position.z) * (reduced ? 1 : ease(dt, 7)); });
-  const inDrawer = (o: Object3D | null) => { for (let x = o; x; x = x.parent) if (x === drawer) return true; return false; };
-  const [hover, setHover] = useState<'desk' | 'drawer' | null>(null);
-  return <group position={position}
-    onClick={e => { e.stopPropagation(); if (inDrawer(e.object)) onDrawer(open ? null : 'desk'); else onSelect('skills'); }}
-    onPointerMove={e => { e.stopPropagation(); const h = inDrawer(e.object) ? 'drawer' : 'desk'; if (h !== hover) setHover(h); document.body.style.cursor = 'pointer'; }}
-    onPointerOut={() => { setHover(null); document.body.style.cursor = 'auto'; }}>
-    <primitive object={model} />
-    {hover && <SceneLabel position={[0, height + 0.15, 0.5]}><div className="tooltip-label">{hover === 'drawer' ? (open ? 'Close the drawer' : 'Open the desk drawer') : 'My technical toolbox'}</div></SceneLabel>}
   </group>;
 }

@@ -320,3 +320,18 @@
 .motion-toggle span{font-size:11px;color:var(--muted-foreground);background:var(--background);padding:4px 8px;border-radius:6px}
 .note-label{white-space:normal;max-width:220px;font-family:var(--font-display);font-size:15px;font-style:italic}
 @media(max-width:640px){.drawer-tray{bottom:70px}.drawer-item{grid-template-columns:80px 1fr}}
+/* My world, in words: the readable version of the room, under the discovery band. */
+.in-words{display:grid;grid-template-columns:minmax(260px,1fr) 2fr;gap:28px 64px;padding:56px 4% 60px;border-top:1px solid var(--border);background:var(--background);line-height:1.65}
+.in-words h2{font-family:var(--font-display);font-weight:500;font-size:clamp(30px,3.4vw,44px);line-height:1.1;margin:0 0 18px}
+.in-words p{margin:0 0 14px;max-width:62ch;text-wrap:pretty}.in-words .in-words-lead{font-family:var(--font-display);font-size:22px;line-height:1.35;color:var(--primary)}
+.in-words strong{font-weight:600}
+.in-words-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 48px;align-items:start}
+.in-words-group h3{font-family:var(--font-display);font-weight:500;font-size:25px;line-height:1.2;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.in-words-group ul{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.in-words-group h4{font-size:14px;font-weight:600;line-height:1.4;margin:0}
+.in-words-group small{display:block;font-size:12px;line-height:1.5;color:var(--muted-foreground);margin-top:2px}
+.in-words-group p{font-size:13.5px;margin:6px 0 0}
+.in-words-group a{display:inline-block;font-size:13px;margin-top:6px;color:var(--primary);text-decoration:underline;text-underline-offset:3px}
+.in-words-group button{margin:12px 0 0 -12px;color:var(--primary)}
+@media(max-width:980px){.in-words{grid-template-columns:1fr;padding:44px 4% 48px}}
+@media(max-width:640px){.in-words{padding:36px 20px 40px}.in-words-groups{grid-template-columns:1fr;gap:32px}.in-words-group button{min-height:44px}}

@@ -12,10 +12,10 @@ import { Curtains } from './Curtains';
 import { FramedDisplay, GlobeTable, LaptopScreen, PortraitFrame, PosterWall, Turntable, WarmLamp } from './RoomObjects';
 import { drawEducationCard, drawJourneyTimeline, drawResearchPreview } from './frameArt';
 import { frameImages } from '@/content/parse';
-import { Ball, DeskAccessories, DeskWithDrawer, EaselArt, FootballPitch, MemoryCabinet, NIGHT_SKY, Plants, RoomTiltInput, SceneLights, TiltingRoom, WallClock } from './RoomLife';
+import { Ball, DeskAccessories, EaselArt, FootballPitch, MemoryCabinet, NIGHT_SKY, Plants, RoomTiltInput, SceneLights, TiltingRoom, WallClock } from './RoomLife';
 import { useRoomTilt } from '@/lib/room-tilt';
 import { withBase } from '@/content/media';
-import desk from '@/assets/models/desk.glb.asset.json';
+import { Desk } from './furniture/Desk';
 import laptop from '@/assets/models/laptop.glb.asset.json';
 import chair from '@/assets/models/chairDesk.glb.asset.json';
 import shelf from '@/assets/models/bookcaseOpen.glb.asset.json';
@@ -76,11 +76,11 @@ function Scene(props:RoomProps&{ready:()=>void;reduced:boolean}){const {onSelect
  <OutdoorWindow evening={evening} reduced={reduced} position={[-3.15,2.1,-3.52]} size={[2.12,3.12]}/><Curtains left={-4.22} right={-2.08} top={3.82} bottom={.6} z={-3.2} reduced={reduced}/>
  <Block at={[0,.04,.7]} size={[3.5,.035,2.45]} colour={c('sage')} texture={textures.rug}/><FootballPitch colour={c('paper')}/>
  <Suspense fallback={null}>
- <DeskWithDrawer url={desk.url} position={[-1.65,0,-2.35]} height={1.38} openDrawer={props.openDrawer} onDrawer={props.onDrawer} onSelect={onSelect} reduced={reduced}/><DeskAccessories/><Model url={laptop.url} position={[-1.15,1.39,-2.2]} height={.58} rotation={.16} onClick={()=>onSelect('projects')} label="Things I’ve built — open my workspace"><LaptopScreen/></Model><Model url={chair.url} position={[-1.55,0,-.9]} height={1.4} rotation={Math.PI+.2}/><WarmLamp url={lamp.url} position={[-2.6,1.4,-2.35]} height={.65} on={lampOn} onToggle={onLamp} reduced={reduced}/><PortraitFrame position={[-1.98,1.385,-2.66]} rotation={.3} onSelect={onSelect}/>
+ <Desk openDrawer={props.openDrawer} onDrawer={props.onDrawer} onSelect={onSelect} reduced={reduced}/><DeskAccessories/><Model url={laptop.url} position={[-1.15,1.39,-2.2]} height={.58} rotation={.16} onClick={()=>onSelect('projects')} label="Things I’ve built — open my workspace"><LaptopScreen/></Model><Model url={chair.url} position={[-1.55,0,-.9]} height={1.4} rotation={Math.PI+.2}/><WarmLamp url={lamp.url} position={[-2.6,1.4,-2.35]} height={.65} on={lampOn} onToggle={onLamp} reduced={reduced}/><PortraitFrame position={[-1.98,1.385,-2.66]} rotation={.3} onSelect={onSelect}/>
  <Model url={shelf.url} position={[3.2,0,-2.5]} height={2.6} tint="#6b2a1c" onClick={()=>onSelect('books')} label="My bookshelf — open the library"/>{[.4,1.05,1.7].map((y,i)=><Model key={y} url={books.url} position={[3.1,y,-2.4]} height={.38} rotation={i*.13} onClick={()=>onSelect('books')} label="My bookshelf — open the library"/>)}
  <Model url={seat.url} position={[1.7,0,1.35]} height={1.3} rotation={-.6}/><Model url={table.url} position={[3.15,0,.45]} height={.8}/><Model url={plant.url} position={[-3.65,0,-2.5]} height={1.4}/><Model url={plant.url} position={[3.6,0,2.6]} height={1.45}/><Model url={smallPlant.url} position={[-.4,1.4,-2.5]} height={.42}/>
  </Suspense>
- <ObjectGroup at={[-2.05,1.45,-1.93]} id="notebook" onSelect={onSelect} label="Notes to myself"><Block at={[0,0,0]} size={[.65,.025,.42]} colour={c('paper')} rotation={[0,-.17,0]} texture={textures.paper}/><Block at={[0,.02,0]} size={[.01,.008,.42]} colour={c('wood')}/></ObjectGroup>
+ <ObjectGroup at={[-2.05,1.398,-1.93]} id="notebook" onSelect={onSelect} label="Notes to myself"><Block at={[0,0,0]} size={[.65,.025,.42]} colour={c('paper')} rotation={[0,-.17,0]} texture={textures.paper}/><Block at={[0,.02,0]} size={[.01,.008,.42]} colour={c('wood')}/></ObjectGroup>
  {/* Education and work frames, not official certificates. */}
  <FramedDisplay id="education" position={[-1.45,2.75,-3.34]} label="My education — Monash University" draw={drawEducationCard} photo={frameImages.education} onSelect={onSelect}/>
  <FramedDisplay id="experience" position={[-.15,2.75,-3.34]} label="My journey — education, experience and milestones." draw={drawJourneyTimeline} photo={frameImages.experience} onSelect={onSelect}/>

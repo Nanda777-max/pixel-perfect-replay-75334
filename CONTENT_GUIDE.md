@@ -236,6 +236,10 @@ The three loose notes on the desk come from `src/content/desk.ts`. Put text in `
 ## The GitHub Pages copy
 `.github/workflows/pages.yml` publishes a static copy of the site at `https://nanda777-max.github.io/pixel-perfect-replay-75334/` every time `main` changes, about two minutes after a push. It only runs while the repository is public. On that copy, visitors can read approved guestbook notes but can't post new ones, because GitHub Pages can't run the server code that saves them. Everything else works the same.
 
+**Search results and link previews.** The description, official address and preview picture come from `src/content/site.ts`. Keep `description` under 160 characters. The picture is `public/og-image.jpg` (1200×630); after a big change to the room, ask for a fresh one. Apps such as WhatsApp and LinkedIn keep old previews for a while.
+
+**"My world, in words"** (the text under the room) is written from `about.ts`, `projects.ts`, `experience.ts`, `education.ts` and `research.ts`. Edit those files and it updates, including the plain version that search engines read.
+
 ## Placeholder checklist — text still to supply
 - `src/content/about.ts` → `text`: personal one-liner; résumé at `public/files/resume.pdf`.
 - `src/content/research.ts` → paper title, two-sentence summary, contribution, figure at `public/images/projects/ieee-figure.png`.
