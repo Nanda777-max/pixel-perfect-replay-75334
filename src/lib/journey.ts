@@ -11,8 +11,8 @@ export interface JourneyEntry extends TimelineEntry {
 }
 export interface JourneyChapter { name: string; place?: JourneyPlace | undefined; years: string; start: number; entries: JourneyEntry[] }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 function toEntry(e: TimelineEntry, kind: JourneyEntry['kind']): JourneyEntry {
   const marks = [...e.dates.matchAll(/([A-Z][a-z]{2}) (\d{4})/g)].map(m => ({ month: Math.max(0, MONTHS.indexOf(m[1]!)), year: Number(m[2]) }));
@@ -24,7 +24,7 @@ function toEntry(e: TimelineEntry, kind: JourneyEntry['kind']): JourneyEntry {
   const when = !a ? e.dates
     : present ? `since ${MONTHS[a.month]} ${a.year}`
     : !b ? `${MONTHS[a.month]} ${a.year}`
-    : kind === 'study' && ongoing ? `graduating ${FULL[b.month]} ${b.year}`
+    : kind === 'study' && ongoing ? `graduating ${FULL_MONTHS[b.month]} ${b.year}`
     : a.year === b.year ? `${MONTHS[a.month]} to ${MONTHS[b.month]} ${b.year}`
     : `${MONTHS[a.month]} ${a.year} to ${MONTHS[b.month]} ${b.year}`;
   const text = e.details.join(' ');

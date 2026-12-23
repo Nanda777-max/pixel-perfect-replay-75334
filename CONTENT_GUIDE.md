@@ -28,7 +28,7 @@ You never need to edit anything in `src/components/`.
 | Drawer memories | `public/images/drawers/` | `drawers.ts` | Objects appear in the drawer you link them to, in the room and in the tray that opens. Empty drawers show a placeholder. |
 | Desk notes | none | `desk.ts` | Clicking a note on the desk shows its text. |
 | Project screenshots | `public/images/projects/` | `projects.ts` (`Images:` line) | Files named on a project's `Images:` line appear in its **Visualisations** tab in the laptop workspace. Any image in the folder also shows as a gallery. |
-| Education frame photo | `public/images/education/monash.jpg` | none | Replaces the designed certificate-style card on the wall and in the education view. |
+| Education frame photo | `public/images/education/monash.jpg` | none | Replaces the designed certificate-style card on the wall. |
 | Journey frame photo | `public/images/experience/tcs.jpg` | none | Replaces the designed timeline in the frame on the wall. The journey window itself shows the map. No ID numbers visible. |
 | Research figure | `public/images/projects/ieee-figure.png` | none | Replaces the designed paper preview on the wall and in the research view. |
 | Education / experience / balcony photos | `public/images/education/`, `…/experience/`, `…/balcony/` | none | Every image appears as a gallery in that panel, automatically. |
@@ -172,6 +172,8 @@ To add a new screenshot, add its filename to that `Images:` line. When a project
 ## 13. The laptop workspace and the framed displays
 - **Laptop:** everything comes from `src/content/projects.ts`. Keep the `Project N:` headings and the `Overview:`, `Problem:`, `Approach:`, `Implementation:`, `Results:`, `Findings:`, `Tech:`, `GitHub:`, `Live demo:` labels. A project's GitHub link is what shows the "Public" badge and the clone command. Projects show in the order they are numbered. For empty "Coming soon" cards at the end, add a last line such as `Projects 8+: Provide two empty slots`.
 - **Education:** `src/content/education.ts`. The wall card uses the first degree's title, university, place and years, plus its status in brackets, e.g. `(in progress)`.
+  - The window shows the marks first and reads them from the text: a line such as `WAM 79 (Distinction)` or `CGPA 9.39/10` becomes the large number, `6 High Distinctions` the count, `High Distinctions in …` the ticked list and `Selected coursework:` the list behind "See more coursework". Separate two facts on one line with a semicolon. Any other line shows as it is written.
+  - The bar fills by today's date, from the start month to the end month. When you graduate, take `(in progress)` off the first line and the bar goes away.
 - **My Journey:** `src/content/experience.ts`, newest role first. Each role starts with `Role, Company, Place, Mon YYYY – Mon YYYY` and is followed by its bullet lines and a `Tools:` line.
   - The window is a map. Study comes from `education.ts` and work from `experience.ts`, grouped by the place named in each first line. Remote work goes under the place you were living in when it started.
   - `src/content/journey.ts` holds the places. For a new city, add a line with its name, longitude and latitude, for example `{ name: 'Sydney', lon: 151.21, lat: -33.87, label: 'left' }`. `includes` lists other towns that belong to the same place, and `label` is the side of the dot the name sits on. A city that isn't in the list still gets its chapter, only without a dot.
