@@ -34,6 +34,7 @@ You never need to edit anything in `src/components/`.
 | Education / experience / balcony photos | `public/images/education/`, `…/experience/`, `…/balcony/` | none | Every image appears as a gallery in that panel, automatically. |
 | Books and covers | `public/images/books/` | `books.ts` | Each entry is a book on the library shelf; `cover` shows the image on its front. |
 | Social links | none | `social.ts` | GitHub, LinkedIn and Instagram everywhere on the site. |
+| Notes, reviews and work enquiries | none | `site.ts` (`boardApi`) | Written by visitors, not by you. Switched off until the service address is filled in. See section 21. |
 | Site icon | `public/` | none | `nks-icon.png` and the sizes made from it. |
 
 Supported image formats: `.jpg`, `.jpeg`, `.png`, `.webp`, `.avif`. Keep images under about 1600 px on the long edge and strip location data first (see Privacy).
@@ -84,7 +85,8 @@ Open `src/content/travel.ts`. Each country is one entry:
 
 - `countryCode` is the two-letter ISO code (TH, IN, JP, AU, GB, US…). It is how the globe finds the country's borders.
 - `id` is lower-case with no spaces. It is also the name of the photo folder.
-- To add a new country, copy an entry and change all four fields.
+- To add a new country, copy an entry and change the `id`, `country` and `countryCode`.
+- India, Australia and the United Arab Emirates (`uae`) are marked as visited. Thailand is only an example and stays `visited: false`.
 
 ## 6. Highlight it on the globe
 `visited: true` is all it takes. After reloading, the country's whole land area turns terracotta on the big globe (with its name label) and on the small globe in the room. The legend explains the colours. Countries set to `visited: false` stay plain and never open an album.
@@ -97,6 +99,8 @@ To choose or reorder photos yourself, list them instead. Then only the listed fi
 ```ts
 photos: ['thailand-2.jpg', 'thailand-1.jpg'],
 ```
+Folders for `india`, `australia` and `uae` are already there, waiting for photos. Until a country has some, its album says "Photos coming soon."
+
 Clicking the highlighted country opens the album. Visitors can step through photos, tap one to enlarge it, and return to the globe.
 
 ## 8. Add a music track
@@ -117,7 +121,7 @@ In `src/content/music.ts`, replace a placeholder entry:
 ```
 
 ## 9. Add album artwork
-Save a square image as `public/images/music/example-track.jpg` and set `albumArt` to that path. The cover shows on the card and on the label of the record on the turntable.
+Save a square image as `public/images/music/example-track.jpg` and set `albumArt` to that path. The cover shows on the card and on the label of the record on the turntable. Without a cover, the record keeps a plain orange and cream label. The record sleeves in the cabinet under the turntable are only decoration.
 
 ## 10. Link a Spotify track or another listening page
 - **Spotify:** set `spotifyUrl` to the track, album or playlist link (Share → Copy link). Visitors press "Load the Spotify player" to open Spotify's official embedded player. Spotify only plays full tracks for logged-in listeners; otherwise it plays a preview. The site can't control the Spotify player, so the turntable doesn't spin for it.
@@ -145,7 +149,7 @@ Save a square image as `public/images/music/example-track.jpg` and set `albumArt
 - **The gold plaque** shows the title in italics, the artist in capitals, then "medium · year". Any empty field is simply left off.
 - **An entry with an empty `title`** stays a "Work in progress" canvas in the carousel.
 - **The order of entries** is the order of the carousel.
-- **The easel in the room** shows the first artwork that has an image.
+- **The easel in the room** shows the first artwork that has an image, whole and never stretched. Until there is one, its canvas stays blank.
 - **The frame** is a carved, gilded museum frame (`src/assets/gallery-frame.svg`). It sizes itself to each image's own proportions, so portrait, landscape and square pieces all fit exactly, with nothing cropped or stretched.
 - **An entry with no image** hangs as a quiet dark canvas reading "A new piece is waiting to be hung."
 - **One artwork** hides the arrows and dots; **no artworks at all** shows a single empty frame.
@@ -199,7 +203,7 @@ Each entry in `src/content/books.ts` is one book on the shelf, in order. Replace
 Save the cover (portrait shape, about 600×900, JPG or WebP) in `public/images/books/`, for example `thinking-fast-and-slow.jpg`, and set that book's `"cover"` to `"/images/books/thinking-fast-and-slow.jpg"`. Without a cover, the book gets a designed cloth cover with its title and author.
 
 ## 18. Add memories to the drawers
-There are three drawers: the **desk drawer** (`desk`) and the **top** and **bottom drawers** of the little cabinet by the window (`cabinet-top`, `cabinet-bottom`). Click one in the room to slide it open; a tray shows what's inside.
+There are three drawers: the **desk drawer** (`desk`) and the **top** and **bottom drawers** of the little green cabinet by the window (`cabinet-top`, `cabinet-bottom`). Click one in the room to slide it open; a tray shows what's inside.
 
 1. Put a photo of the object in `public/images/drawers/`, for example `first-ticket.jpg`.
 2. Add an entry to `drawerObjects` in `src/content/drawers.ts`:
@@ -232,10 +236,38 @@ The three loose notes on the desk come from `src/content/desk.ts`. Put text in `
 - **Rotating the camera never changes gravity.** Only room tilt and phone tilt do.
 - **Dragging the ball** slides it around furniture instead of through it.
 - **The desk chair** rolls too: press it and drag. It swivels on its castors, coasts to a stop, slides around the furniture and pushes the ball out of its way. It goes back to the desk when the page is reloaded.
-- **Adjusting the feel:** the physics settings (bounciness, friction) and the furniture outlines it collides with are in `src/lib/ball-physics.ts`; the sizes and positions of the desk, bookcase, chairs and plant pots are in `src/lib/furniture-shapes.ts`, and how the desk chair rolls is in `src/lib/chair-physics.ts`. How far the room can tilt (`MAX_TILT`) and how fast a drag tips it are in `src/lib/room-tilt.ts`.
+- **Adjusting the feel:** the physics settings (bounciness, friction) and the furniture outlines it collides with are in `src/lib/ball-physics.ts`; the sizes and positions of the desk, bookcase, chairs, plant pots, record cabinet, globe table, drawer cabinet and easel are in `src/lib/furniture-shapes.ts`, and how the desk chair rolls is in `src/lib/chair-physics.ts`. How far the room can tilt (`MAX_TILT`) and how fast a drag tips it are in `src/lib/room-tilt.ts`.
+
+## 21. The noticeboard, reviews and work enquiries
+Clicking the corkboard opens the noticeboard, which has three parts:
+
+- **Notes:** anyone can pin one, without signing in. A note shows for seven days, then it is taken down and deleted by itself.
+- **Reviews:** a name, a message and an optional star rating. Reviews stay up until you remove them.
+- **Work with me:** a private message to you. It never appears on the website.
+
+**It is switched off for now.** While `boardApi` in `src/content/site.ts` is empty, the board says "The noticeboard isn't open yet" and shows your social links instead. It opens once the Netlify service is set up and its address is filled in there. The steps are in `BUILD_STATUS.md`.
+
+**Where things are kept.** Notes and reviews are stored by the service in the `netlify/` folder, in Netlify's own storage. An optional email address is only passed on to you and never shown to visitors. The old guestbook and its database table are no longer used by the site.
+
+**Settings live on Netlify, never in this repository** (the repository is public). Under Environment variables:
+
+| Name | What it is |
+|---|---|
+| `RESEND_API_KEY` | The key from your email provider, Resend. |
+| `NOTIFY_EMAIL` | The address that receives the notifications. |
+| `OWNER_KEY` | Your private password for removing things. At least 24 characters. |
+| `EMAIL_FROM` | Optional. A sender address you have verified with Resend. |
+
+If an email can't be sent, the message is still saved and the email is tried again every hour.
+
+**Removing a note or a review.** Every notification email about one has a "Remove it from the website" link. It asks you to confirm first. Anyone with that link can remove that one message, so avoid forwarding those emails. Visitors have no way to edit or delete anything.
+
+You can also run `npm run noticeboard` on your computer. It asks for your `OWNER_KEY`, lists everything on the board, and removes what you choose.
+
+**Changing the rules.** How long notes stay (`RETENTION_DAYS`) and how long messages can be (`LIMITS`) are in `src/lib/board.ts`.
 
 ## The GitHub Pages copy
-`.github/workflows/pages.yml` publishes a static copy of the site at `https://nanda777-max.github.io/pixel-perfect-replay-75334/` every time `main` changes, about two minutes after a push. It only runs while the repository is public. On that copy, visitors can read approved guestbook notes but can't post new ones, because GitHub Pages can't run the server code that saves them. Everything else works the same.
+`.github/workflows/pages.yml` publishes a static copy of the site at `https://nanda777-max.github.io/pixel-perfect-replay-75334/` every time `main` changes, about two minutes after a push. It only runs while the repository is public. GitHub Pages can't save anything itself, so the noticeboard talks to a small separate service on Netlify (section 21). Everything else works the same.
 
 **Search results and link previews.** The description, official address and preview picture come from `src/content/site.ts`. Keep `description` under 160 characters. The picture is `public/og-image.jpg` (1200×630); after a big change to the room, ask for a fresh one. Apps such as WhatsApp and LinkedIn keep old previews for a while.
 
@@ -253,11 +285,5 @@ The three loose notes on the desk come from `src/content/desk.ts`. Put text in `
 ## Privacy
 Never include phone, plaintext email, home address, visas, IDs, transcripts, unit marks or the government client's name. Refer only to “a UK Government client”. Strip EXIF/GPS before upload by exporting a clean copy or using `exiftool -all= photo.jpg`. Do not upload photos showing a home exterior.
 
-## Cloud and moderation
-Database configuration is managed by Lovable Cloud; do not paste privileged credentials into content files. Pending notes can be reviewed in More → Database, `guestbook_notes`; approve by setting `approved` to true or delete rejected notes. Owner sign-in and in-app moderation are still pending; designated roles are held in the separate `user_roles` table. Never grant every signed-in user moderation privileges.
-
-## Private email
-Private sending is disabled. Configure `CONTACT_TO_EMAIL` through Secrets, and configure a verified sending service before implementing delivery. No destination address belongs in public content or repository code. No submission is claimed to have been sent. Optional `CONTACT_FROM_EMAIL` must be a verified sender. Email delivery implementation and its end-to-end test remain open.
-
 ## Still not built
-Character model and reactions, secure private email and an owner moderation screen.
+The 3D character and their reactions.

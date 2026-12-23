@@ -58,10 +58,14 @@ export default function BoardForm({ kind, onSent, onCancel }: { kind: Kind; onSe
     if (sent.ok) onSent(sent); else setProblem(sent.message);
   }
 
-  return <form ref={form} className={`nb-form nb-form-${kind}`} style={kind === 'notes' ? { '--paper-tone': `var(--note-${colour})` } as CSSProperties : undefined} onSubmit={submit} noValidate>
-    <Field label={copy.message} error={errors['message']} hint={length > copy.max * .75 ? `${Math.max(0, copy.max - length)} characters left` : undefined}>
-      {ids => <textarea {...ids} name="message" rows={copy.rows} maxLength={copy.max} placeholder={copy.placeholder} onChange={e => setLength(e.target.value.length)} />}
-    </Field>
+  const message = <Field label={copy.message} error={errors['message']} hint={length > copy.max * .75 ? `${Math.max(0, copy.max - length)} characters left` : undefined}>
+    {ids => <textarea {...ids} name="message" rows={copy.rows} maxLength={copy.max} placeholder={copy.placeholder} onChange={e => setLength(e.target.value.length)} />}
+  </Field>;
+  /** A complaint goes away as soon as its box is being fixed. */
+  const fixing = (event: FormEvent) => { const { name } = event.target as HTMLInputElement; if (errors[name]) setErrors(({ [name]: _, ...rest }) => rest); };
+
+  return <form ref={form} className={`nb-form nb-form-${kind}`} style={kind === 'notes' ? { '--paper-tone': `var(--note-${colour})` } as CSSProperties : undefined} onSubmit={submit} onChange={fixing} noValidate>
+    {kind !== 'enquiries' && message}
     <div className="nb-form-pair">
       <Field label="Your name" error={errors['name']} hint={kind === 'enquiries' ? undefined : 'Or whatever you’d like to be called.'}>{ids => <input {...ids} name="name" maxLength={LIMITS.name} autoComplete="name" />}</Field>
       <Field label="Email" optional={kind !== 'enquiries'} error={errors['email']} hint={kind === 'enquiries' ? 'So I can write back.' : <><Lock aria-hidden /> Only I see this. It’s never shown here.</>}>{ids => <input {...ids} name="email" type="email" inputMode="email" maxLength={LIMITS.email} autoComplete="email" />}</Field>
@@ -70,6 +74,7 @@ export default function BoardForm({ kind, onSent, onCancel }: { kind: Kind; onSe
       <Field label="Subject" error={errors['subject']}>{ids => <input {...ids} name="subject" maxLength={LIMITS.subject} autoComplete="off" />}</Field>
       <Field label="Organisation" optional error={errors['organisation']}>{ids => <input {...ids} name="organisation" maxLength={LIMITS.organisation} autoComplete="organization" />}</Field>
     </div>}
+    {kind === 'enquiries' && message}
     {kind === 'reviews' && <Stars value={rating} onChange={setRating} />}
     {kind === 'notes' && <fieldset className="nb-papers"><legend>Paper</legend><div>{PAPERS.map(paper => <label key={paper} style={{ '--paper-tone': `var(--note-${paper})` } as CSSProperties} title={PAPER_NAMES[paper]}><input type="radio" name="colour" aria-label={PAPER_NAMES[paper]} checked={colour === paper} onChange={() => setColour(paper)} /></label>)}</div></fieldset>}
     {/* Hidden from people; programs that fill in every box give themselves away. */}

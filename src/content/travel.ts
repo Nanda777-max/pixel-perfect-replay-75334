@@ -6,8 +6,11 @@ export interface VisitedCountry {
   photos: string[]; // Filenames within /images/travel/<id>/ or absolute public paths.
   description?: string;
 }
-// An example configuration, NOT a claim of travel.
 export const visitedCountries: VisitedCountry[] = [
+  { id: 'india', country: 'India', countryCode: 'IN', visited: true, photos: [], description: '' },
+  { id: 'australia', country: 'Australia', countryCode: 'AU', visited: true, photos: [], description: '' },
+  { id: 'uae', country: 'United Arab Emirates', countryCode: 'AE', visited: true, photos: [], description: '' },
+  // An example configuration, NOT a claim of travel.
   { id: 'thailand', country: 'Thailand', countryCode: 'TH', visited: false, photos: [], description: '' },
 ];
 export function visitedCountry(code: string, countries = visitedCountries) {

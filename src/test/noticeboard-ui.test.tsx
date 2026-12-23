@@ -43,6 +43,10 @@ describe('the noticeboard', () => {
     show(); fireEvent.click(await screen.findByRole('button', { name: 'Post a Note' })); type(/^Your name/, 'Asha'); fireEvent.click(screen.getByRole('button', { name: 'Pin it to the board' }));
     expect(await screen.findByText('Please add a message.')).toBeInTheDocument(); expect(screen.getByLabelText(/^Your message/)).toHaveAttribute('aria-invalid', 'true'); expect(screen.getByLabelText(/^Your message/)).toHaveFocus(); expect(calls).toHaveLength(0);
   });
+  it('drops each complaint as soon as that box is being fixed', async () => {
+    show(); fireEvent.click(await screen.findByRole('button', { name: 'Post a Note' })); fireEvent.click(screen.getByRole('button', { name: 'Pin it to the board' })); await screen.findByText('Please add a message.');
+    type(/^Your message/, 'Hi'); expect(screen.queryByText('Please add a message.')).toBeNull(); expect(screen.getByText('Please add your name.')).toBeInTheDocument();
+  });
   it('keeps what was typed when sending fails', async () => {
     replies['POST notes'] = 'offline'; show(); fireEvent.click(await screen.findByRole('button', { name: 'Post a Note' }));
     type(/^Your message/, 'Hello from Kochi'); type(/^Your name/, 'Asha'); fireEvent.click(screen.getByRole('button', { name: 'Pin it to the board' }));

@@ -8,8 +8,6 @@
 - [x] Add quick navigation, object views and mobile layout.
 - [x] Configure shared guestbook validation, custom limit, review and seven-day expiry.
 - [x] Document content updates and remaining placeholders in CONTENT_GUIDE.md.
-- [ ] Private feedback — awaiting destination email and verified sending service.
-- [ ] Owner moderation sign-in — awaiting designated owner account.
 - [ ] Personal collections — awaiting favourite books, music, artwork, photographs and confirmed travel.
 - [ ] Character reference — awaiting supplied appearance and signature item.
 
@@ -20,3 +18,9 @@
 - [x] Room tilt: deliberate tilt control that changes effective gravity, separate from camera orbit.
 - [x] Ball: rolls, accelerates, collides and settles under tilted gravity using the existing physics.
 - [x] Room tilt reset restores original orientation; ball stays inside the room.
+
+## Stage 7: noticeboard, reviews and work enquiries
+- [x] School noticeboard with pinned notes, a "Post a Note" form and seven-day expiry.
+- [x] Reviews with optional stars, private work enquiries, and a home page section for all three.
+- [x] Netlify service for saving, emailing, hourly clean-up and owner-only removal. Replaces the database guestbook.
+- [ ] Connect Netlify and Resend, then test real storage and email (steps in BUILD_STATUS.md).
