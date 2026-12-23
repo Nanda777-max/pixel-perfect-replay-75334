@@ -84,6 +84,20 @@ export const clothTextures = once(() => {
   };
 });
 
+/** A leaf seen from above (across = u, base to tip = v): `map` has pale veins on a slightly mottled blade, `bump` presses them in. */
+export const leafTextures = once(() => {
+  const mottle = tileNoise(9, 9, 61), fine = tileNoise(60, 60, 62);
+  const vein = (u: number, v: number) => {
+    const side = Math.abs(u - 0.5) * 2; const rib = Math.max(0, 1 - side / (0.075 * (1.15 - v)));
+    const branch = ((v - side * 0.13) * 9 + 9) % 1, line = Math.max(0, 1 - Math.min(branch, 1 - branch) / 0.075) * (1 - side * 0.75);
+    return Math.max(rib, line * 0.6);
+  };
+  return {
+    map: paintTexture(256, true, (u, v) => { const k = 0.74 + 0.1 * mottle(u, v) + 0.05 * fine(u, v), g = k + (1 - k) * vein(u, v); return [g * (0.96 + 0.04 * vein(u, v)), g, g * 0.94]; }),
+    bump: paintTexture(256, false, (u, v) => { const h = 0.8 - 0.55 * vein(u, v) + 0.12 * fine(u, v); return [h, h, h]; }),
+  };
+});
+
 /** The desk's leather writing surface: mottled hide, a tooled gold line and a row of stitches. */
 export const writingLeather = once(() => {
   const W = 1024, H = 512; const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H; const g = canvas.getContext('2d');

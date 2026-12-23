@@ -12,7 +12,7 @@ export const site = {
   /** Shown when someone shares the link. */
   shareText: 'Explore a little piece of my world: a warm room, machine-learning projects and Kerala monsoon memories.',
   /** public/og-image.jpg: a picture of the room. */
-  shareImage: { url: `${url}og-image.jpg`, width: 1200, height: 630, alt: 'A warm 3D room with a wooden desk by a rainy window, a bookshelf and a green football-pitch rug.' },
+  shareImage: { url: `${url}og-image.jpg`, width: 1200, height: 630, alt: 'A warm 3D room with a wooden desk by a rainy window, a mahogany bookcase, an ochre armchair, leafy plants and a green football-pitch rug.' },
 };
 
 type Meta = { name: string; content: string } | { property: string; content: string };

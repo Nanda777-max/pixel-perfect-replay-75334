@@ -1,18 +1,19 @@
 // A small, dependency-free physics step for one ball in the room: gravity (which can be tilted),
 // bouncing with energy loss, wall and furniture collisions, rolling friction and rolling spin.
 import { Euler, Quaternion, Vector3 } from 'three';
-import { DESK, deskLegHalf } from './furniture-shapes';
+import { CHAIR, DESK, deskLegHalf, LOUNGE, POTS, SHELF } from './furniture-shapes';
 
 export const BALL_RADIUS = 0.17;
 export const GRAVITY = 9.81;
 const RESTITUTION_FLOOR = 0.55, RESTITUTION_WALL = 0.62, RESTITUTION_OBJECT = 0.45;
 const ROLLING_FRICTION = 0.85; // per second, while touching the floor
 
-export interface Box { min: Vector3; max: Vector3 }
-const box = (cx: number, cz: number, hx: number, hz: number, top: number, bottom = 0): Box => ({ min: new Vector3(cx - hx, bottom, cz - hz), max: new Vector3(cx + hx, top, cz + hz) });
+/** Something solid: a box, turned by `yaw` about its middle, or an upright cylinder as wide as the box if `round`. */
+export interface Solid { min: Vector3; max: Vector3; yaw?: number; round?: boolean; /** How fast it is moving, if it can. */ v?: Vector3 }
+const box = (cx: number, cz: number, hx: number, hz: number, top: number, bottom = 0): Solid => ({ min: new Vector3(cx - hx, bottom, cz - hz), max: new Vector3(cx + hx, top, cz + hz) });
 
 /** The desk's legs, the bars between them, its top and rails, the drawer's housing and the bag. */
-function deskColliders(): Box[] {
+function deskColliders(): Solid[] {
   const { x, z, width, depth, height, rail, legX, legZ, stretcher, housing, bag } = DESK;
   const half = deskLegHalf(BALL_RADIUS); // the legs taper: use their thickness where a rolling ball touches them
   const bar = (cx: number, cz: number, hx: number, hz: number) => box(cx, cz, hx, hz, stretcher.y + stretcher.height / 2, stretcher.y - stretcher.height / 2);
@@ -25,18 +26,42 @@ function deskColliders(): Box[] {
   ];
 }
 
-/** Solid things the ball bounces off: approximate boxes around the furniture (room units). */
-export const COLLIDERS: Box[] = [
+const drum = (cx: number, cz: number, r: number, top: number, bottom = 0): Solid => ({ ...box(cx, cz, r, r, top, bottom), round: true });
+/** A point given in a piece's own directions, turned by its yaw into room directions. */
+export const turned = (x: number, z: number, yaw: number) => ({ x: x * Math.cos(yaw) + z * Math.sin(yaw), z: z * Math.cos(yaw) - x * Math.sin(yaw) });
+
+/** The desk chair's solid parts. They move with it: see `placeChair`. */
+export const chairSolids: Solid[] = CHAIR.parts.map(p => ({ ...drum(0, 0, p.r, p.top, p.bottom), v: new Vector3() }));
+/** Set whenever the chair moves, so a ball lying still wakes up and can be pushed. */
+export const nudge = { ball: false };
+export function placeChair(x: number, z: number, yaw: number, vx = 0, vz = 0) {
+  CHAIR.parts.forEach((part, i) => {
+    const s = chairSolids[i]!; const o = turned(part.dx, part.dz, yaw);
+    s.min.x = x + o.x - part.r; s.max.x = x + o.x + part.r; s.min.z = z + o.z - part.r; s.max.z = z + o.z + part.r; s.v?.set(vx, 0, vz);
+  });
+}
+placeChair(CHAIR.x, CHAIR.z, CHAIR.yaw);
+
+/** The armchair (body, then its tall back) and its footstool. */
+function loungeColliders(): Solid[] {
+  const { x, z, yaw, height, body, stool } = LOUNGE; const at = (dz: number) => { const o = turned(0, dz, yaw); return [x + o.x, z + o.z] as const; };
+  const [bx, bz] = at(body.z), [kx, kz] = at(body.z - body.halfZ + 0.14), [sx, sz] = at(stool.z);
+  return [{ ...box(bx, bz, body.halfX, body.halfZ, 0.86), yaw }, { ...box(kx, kz, 0.42, 0.14, height, 0.86), yaw }, drum(sx, sz, stool.r, stool.height)];
+}
+
+/** Everything standing still in the room (room units). */
+export const FIXTURES: Solid[] = [
   ...deskColliders(),
-  box(-1.55, -0.9, 0.45, 0.45, 1.4),       // desk chair
-  box(3.2, -2.5, 0.6, 0.38, 2.6),          // bookshelf
-  box(1.7, 1.35, 0.72, 0.78, 1.0),         // lounge chair
+  box(SHELF.x, SHELF.z, SHELF.width / 2 + SHELF.cornice, SHELF.depth / 2 + SHELF.cornice, SHELF.height), // bookcase
+  ...loungeColliders(),
   box(3.15, 0.45, 0.56, 0.24, 0.84),       // side table and turntable
   box(2.5, 2.3, 0.33, 0.33, 0.95),         // globe table
-  box(-3.65, -2.5, 0.27, 0.27, 1.4), box(3.6, 2.6, 0.27, 0.27, 1.45), box(-3.8, 2.85, 0.28, 0.28, 1.2), // plants
+  ...Object.values(POTS).map(p => drum(p.x, p.z, p.r, p.height)), // plant pots
   box(-3.45, 0.55, 0.42, 0.3, 2),          // easel
   box(-3.98, -1.35, 0.24, 0.32, 0.78),     // memory cabinet
 ];
+/** Solid things the ball bounces off. */
+export const COLLIDERS: Solid[] = [...FIXTURES, ...chairSolids];
 /** Inner faces of the walls; the open front edges of the room act as invisible walls. */
 export const ROOM = { minX: -4.22, maxX: 4.2, minZ: -3.42, maxZ: 3.4, top: 3.7 };
 const RUG = { minX: -1.75, maxX: 1.75, minZ: -0.52, maxZ: 1.92, h: 0.058 };
@@ -57,8 +82,29 @@ export function roomGravity(gravity: number, tiltX: number, tiltZ: number, out =
   return out.set(0, -gravity, 0).applyQuaternion(inv);
 }
 
+const limit = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+/**
+ * How far `p` is from a solid's surface (negative inside it), with the shortest way out in `out`.
+ * `flat` looks at the floor plan only, for things that can't go over the top.
+ */
+export function separation(s: Solid, p: Vector3, out: Vector3, flat = false): number {
+  const { min, max } = s; const hx = (max.x - min.x) / 2, hz = (max.z - min.z) / 2; const yaw = s.yaw ?? 0, cos = Math.cos(yaw), sin = Math.sin(yaw);
+  const wx = p.x - min.x - hx, wz = p.z - min.z - hz; const x = wx * cos - wz * sin, z = wx * sin + wz * cos; // in the solid's own directions
+  const y = flat ? limit(p.y, min.y, max.y) : p.y; const r = Math.hypot(x, z), ux = r > 1e-6 ? x / r : 1, uz = r > 1e-6 ? z / r : 0;
+  const reach = Math.min(r, hx); let ox = s.round ? x - ux * reach : x - limit(x, -hx, hx), oz = s.round ? z - uz * reach : z - limit(z, -hz, hz), oy = y - limit(y, min.y, max.y);
+  let distance = Math.hypot(ox, oy, oz);
+  if (distance > 1e-5) { ox /= distance; oy /= distance; oz /= distance; }
+  else { // the centre is inside: leave by the nearest face
+    const faces: [number, number, number, number][] = s.round ? [[hx - r, ux, 0, uz]] : [[hx - Math.abs(x), x < 0 ? -1 : 1, 0, 0], [hz - Math.abs(z), 0, 0, z < 0 ? -1 : 1]];
+    if (!flat) faces.push([max.y - y, 0, 1, 0]);
+    const nearest = faces.reduce((m, f) => (f[0] < m[0] ? f : m)); distance = -nearest[0]; [, ox, oy, oz] = nearest;
+  }
+  out.set(ox * cos + oz * sin, oy, oz * cos - ox * sin);
+  return distance;
+}
+
 export interface BallState { p: Vector3; v: Vector3; q: Quaternion }
-const c = new Vector3(), d = new Vector3(), axis = new Vector3(), dq = new Quaternion();
+const d = new Vector3(), axis = new Vector3(), dq = new Quaternion();
 
 /** Advances the ball by dt seconds under `gravity`. Returns true if it is touching the floor or a surface below it. */
 export function stepBall(b: BallState, dt: number, gravity: Vector3, colliders = COLLIDERS): boolean {
@@ -74,17 +120,13 @@ export function stepBall(b: BallState, dt: number, gravity: Vector3, colliders =
   wall('x', ROOM.minX, ROOM.maxX); wall('z', ROOM.minZ, ROOM.maxZ);
   if (p.y > ROOM.top - R) { p.y = ROOM.top - R; if (v.y > 0) v.y *= -0.5; }
   for (const bx of colliders) {
-    c.copy(p).clamp(bx.min, bx.max); d.copy(p).sub(c); const dist = d.length();
-    if (dist >= R) continue;
-    if (dist < 1e-5) { // centre ended up inside: push out through the nearest face
-      const faces = [[p.x - bx.min.x, -1, 'x'], [bx.max.x - p.x, 1, 'x'], [p.z - bx.min.z, -1, 'z'], [bx.max.z - p.z, 1, 'z'], [bx.max.y - p.y, 1, 'y']] as const;
-      const [, dir, ax] = faces.reduce((m, f) => (f[0] < m[0] ? f : m));
-      d.set(0, 0, 0); d[ax] = dir; p[ax] = dir < 0 ? bx.min[ax] - R : bx.max[ax] + R;
-    } else { d.divideScalar(dist); p.addScaledVector(d, R - dist); }
-    const vn = v.dot(d);
+    const gap = separation(bx, p, d); if (gap >= R) continue;
+    p.addScaledVector(d, R - gap);
+    const vn = v.dot(d) - (bx.v ? bx.v.dot(d) : 0); // how fast they are closing in on each other
     if (vn < 0) { v.addScaledVector(d, -(1 + RESTITUTION_OBJECT) * vn); v.multiplyScalar(0.94); }
     if (d.y > 0.7) grounded = true;
   }
+  p.x = limit(p.x, ROOM.minX + R, ROOM.maxX - R); p.z = limit(p.z, ROOM.minZ + R, ROOM.maxZ - R); // even if the chair squeezed it against a wall
   if (grounded) { const k = Math.exp(-ROLLING_FRICTION * dt); v.x *= k; v.z *= k; }
   const sp = Math.hypot(v.x, v.z); // roll: spin about the axis perpendicular to travel
   if (sp > 1e-4) { axis.set(v.z, 0, -v.x).normalize(); dq.setFromAxisAngle(axis, (sp * dt) / R); b.q.premultiply(dq); }
@@ -98,19 +140,14 @@ export function stepBall(b: BallState, dt: number, gravity: Vector3, colliders =
  */
 export function dragBall(b: BallState, target: Vector3, colliders = COLLIDERS) {
   const R = BALL_RADIUS; const { p } = b;
-  d.copy(target).sub(p); const len = d.length(); if (len < 1e-6) return;
-  const steps = Math.ceil(len / (R * 0.35)); d.divideScalar(steps);
+  d.copy(target).sub(p); const steps = Math.max(1, Math.ceil(d.length() / (R * 0.35))); d.divideScalar(steps); // at least one, so a ball standing still is pushed clear too
   for (let i = 0; i < steps; i++) {
     p.add(d);
     p.x = Math.min(ROOM.maxX - R, Math.max(ROOM.minX + R, p.x)); p.z = Math.min(ROOM.maxZ - R, Math.max(ROOM.minZ + R, p.z));
     p.y = Math.max(floorAt(p.x, p.z) + R, p.y);
     for (const bx of colliders) {
-      c.copy(p).clamp(bx.min, bx.max); axis.copy(p).sub(c); axis.y = 0; const dist = axis.length();
-      if (p.y + R <= bx.min.y || p.y - R >= bx.max.y || dist >= R) continue; // above, below or clear of it
-      if (dist < 1e-5) { // centre got inside: leave by the nearest side face
-        const faces = [[p.x - bx.min.x, -1, 'x'], [bx.max.x - p.x, 1, 'x'], [p.z - bx.min.z, -1, 'z'], [bx.max.z - p.z, 1, 'z']] as const;
-        const [, dir, ax] = faces.reduce((m, f) => (f[0] < m[0] ? f : m)); p[ax] = dir < 0 ? bx.min[ax] - R : bx.max[ax] + R;
-      } else p.addScaledVector(axis.divideScalar(dist), R - dist);
+      if (p.y + R <= bx.min.y || p.y - R >= bx.max.y) continue; // it passes above or below
+      const gap = separation(bx, p, axis, true); if (gap < R) p.addScaledVector(axis, R - gap);
     }
   }
 }

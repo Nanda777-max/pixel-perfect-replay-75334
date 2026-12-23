@@ -22,6 +22,8 @@ const make = {
   metal: () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.62, envMapIntensity: 1.5 }),
   matte: () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 }),
   cloth: () => { const t = clothTextures(); return new MeshStandardMaterial({ vertexColors: true, map: t.map, bumpMap: t.bump, bumpScale: 0.7, roughness: 0.95, metalness: 0 }); },
+  leather: () => new MeshStandardMaterial({ vertexColors: true, bumpMap: leatherGrain(), bumpScale: 0.7, roughness: 0.5, metalness: 0 }),
+  glaze: () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.24, metalness: 0 }),
   writingLeather: () => { const grain = leatherGrain().clone(); grain.repeat.set(7, 3.5); return new MeshStandardMaterial({ map: writingLeather(), bumpMap: grain, bumpScale: 0.5, roughness: 0.64, metalness: 0 }); },
 };
 export type MaterialName = keyof typeof make;
@@ -117,17 +119,34 @@ export function archedRail(width: number, height: number, thickness: number, arc
 
 /**
  * A soft, stuffed shape: `edge` is how much of the thickness is left at the seam, and `corner` how far
- * the corners are pulled in. The seam around the outside stays crisp, like a sewn edge.
+ * the corners are pulled in. The seam around the outside stays crisp, like a sewn edge. `ribs` sews it
+ * into that many upright channels, on the front only unless `bothSides`.
  */
-export function cushion(width: number, height: number, thickness: number, { edge = 0.25, corner = 0.06, segments = 12, weave = 14 } = {}) {
-  const g = new BoxGeometry(1, 1, 1, segments, segments, 1); const p = g.getAttribute('position'), uv = g.getAttribute('uv');
+export function cushion(width: number, height: number, thickness: number, { edge = 0.25, corner = 0.06, segments = 12 as number | [number, number], weave = 14, ribs = 0, bothSides = false } = {}) {
+  const [across, up] = typeof segments === 'number' ? [segments, segments] : segments; const g = new BoxGeometry(1, 1, 1, across, up, 1); const p = g.getAttribute('position'), uv = g.getAttribute('uv');
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i) * 2, y = p.getY(i) * 2; const full = Math.sqrt(Math.max(0, (1 - x ** 4) * (1 - y ** 4)));
-    p.setXYZ(i, (x * width / 2) * (1 - corner * y ** 6), (y * height / 2) * (1 - corner * x ** 6), p.getZ(i) * thickness * (edge + (1 - edge) * full));
+    const puff = ribs && (bothSides || p.getZ(i) > 0) ? 0.7 + 0.3 * Math.abs(Math.sin(((x + 1) / 2) * Math.PI * ribs)) ** 0.55 : 1;
+    p.setXYZ(i, (x * width / 2) * (1 - corner * y ** 6), (y * height / 2) * (1 - corner * x ** 6), p.getZ(i) * thickness * (edge + (1 - edge) * full) * puff);
     uv.setXY(i, p.getX(i) * weave, p.getY(i) * weave);
   }
   g.computeVertexNormals();
   return g;
+}
+
+type Bend = (x: number, y: number, z: number) => Vec;
+/** Moves every point of a part, to bend or drape it, and smooths the shading again. */
+export function reshape(g: BufferGeometry, bend: Bend) {
+  const p = g.getAttribute('position'); for (let i = 0; i < p.count; i++) p.setXYZ(i, ...bend(p.getX(i), p.getY(i), p.getZ(i)));
+  g.computeVertexNormals(); return g;
+}
+/** Piping (or a bent frame) that follows the seam of a cushion of the same size, bent the same way. */
+export function rim(width: number, height: number, corner: number, radius: number, bend: Bend = (x, y, z) => [x, y, z], sides = 5) {
+  const N = 40; const points = Array.from({ length: N }, (_, i): Vec => {
+    const a = (i / N) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), k = 1 / Math.max(Math.abs(c), Math.abs(s)); const x = c * k, y = s * k;
+    return bend((x * width / 2) * (1 - corner * y ** 6), (y * height / 2) * (1 - corner * x ** 6), 0);
+  });
+  return cord(points, radius, { closed: true, segments: 64, sides, weave: 12 });
 }
 
 /** A tube along a list of points: straps, cords, hooks and piping. */
@@ -150,9 +169,10 @@ export const knob = (radius: number, segments = 18) => new LatheGeometry(
 export const disc = (radius: number, height: number, segments = 24) => new CylinderGeometry(radius, radius, height, segments);
 
 /** Draws a built kit. Clicks and hovers go to simple hit boxes instead (see `HitBox`), so these skip ray tests. */
-const noRay = () => null;
-export function Assembled({ pieces, castShadow = true }: { pieces: Pieces; castShadow?: boolean }) {
-  return <>{pieces.map(({ name, geometry }) => <mesh key={name} geometry={geometry} material={material(name)} castShadow={castShadow && name !== 'writingLeather'} receiveShadow raycast={noRay} />)}</>;
+export const noRay = () => null;
+/** `shadowless` names materials whose parts are too small, or too far inside, for their shadows to be seen. */
+export function Assembled({ pieces, shadowless = [] }: { pieces: Pieces; shadowless?: readonly MaterialName[] }) {
+  return <>{pieces.map(({ name, geometry }) => <mesh key={name} geometry={geometry} material={material(name)} castShadow={!shadowless.includes(name)} receiveShadow raycast={noRay} />)}</>;
 }
 
 const unitBox = new BoxGeometry(1, 1, 1);

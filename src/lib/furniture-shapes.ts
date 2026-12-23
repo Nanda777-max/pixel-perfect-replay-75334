@@ -20,3 +20,37 @@ export const DESK = {
 
 /** Half a desk leg's thickness at height `y`. */
 export const deskLegHalf = (y: number) => DESK.legFoot + (DESK.legTop - DESK.legFoot) * Math.min(1, Math.max(0, y / DESK.slab));
+
+/** The mahogany bookcase, facing the room. `shelves` are the heights things stand on. */
+export const SHELF = { x: 3.2, z: -2.5, width: 1.16, depth: 0.62, height: 2.6, cornice: 0.05, shelves: [0.3, 0.86, 1.42, 1.98] } as const;
+
+/**
+ * The desk chair, facing its own +z. `parts` are the upright cylinders it is made of for collisions
+ * (offsets from its centre, turning with the seat), so it can roll under the desk until its back
+ * meets the edge, and the ball can roll between them.
+ */
+export const CHAIR = {
+  x: -1.55, z: -0.9, yaw: Math.PI + 0.2, height: 1.42,
+  /** Distance of the castors from the middle, and the radius of their wheels. */
+  castors: { count: 5, reach: 0.36, wheel: 0.05 },
+  parts: [
+    { dx: 0, dz: 0, r: 0.42, bottom: 0, top: 0.2 },        // star base
+    { dx: 0, dz: 0, r: 0.07, bottom: 0.2, top: 0.6 },      // column
+    { dx: 0, dz: 0, r: 0.46, bottom: 0.6, top: 1.02 },     // seat and arms
+    { dx: -0.2, dz: -0.3, r: 0.17, bottom: 1.02, top: 1.42 }, { dx: 0.2, dz: -0.3, r: 0.17, bottom: 1.02, top: 1.42 }, // back
+  ],
+} as const;
+
+/** The wingback armchair and its round footstool; `body` and `stool` are measured from x/z, before the turn. */
+export const LOUNGE = {
+  x: 1.7, z: 1.35, yaw: -0.6, height: 1.3,
+  body: { z: -0.2, halfX: 0.53, halfZ: 0.49, seat: 0.66 },
+  stool: { z: 0.66, r: 0.29, height: 0.38 },
+} as const;
+
+/** Floor plants: where the pot stands, and how wide and tall the pot is. */
+export const POTS = {
+  window: { x: -3.65, z: -2.5, r: 0.23, height: 0.4 },
+  corner: { x: 3.6, z: 2.6, r: 0.24, height: 0.42 },
+  easel: { x: -3.8, z: 2.85, r: 0.21, height: 0.46 },
+} as const;

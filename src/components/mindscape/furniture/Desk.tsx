@@ -156,11 +156,11 @@ export function Desk({ openDrawer, onDrawer, onSelect, reduced }: { openDrawer: 
   const out = () => { setHover(null); document.body.style.cursor = 'auto'; };
   return <group position={[DESK.x, 0, DESK.z]}>
     <group onClick={e => { e.stopPropagation(); onSelect('skills'); }} onPointerMove={e => { e.stopPropagation(); over('desk'); }} onPointerOut={out}>
-      <Assembled pieces={frame} />
+      <Assembled pieces={frame} shadowless={['writingLeather', 'metal']} />
       {HITS.map((h, i) => <HitBox key={i} {...h} />)}
     </group>
     <group ref={slide} position={[drawer.x, drawer.y, drawer.front]} onClick={e => { e.stopPropagation(); onDrawer(open ? null : 'desk'); }} onPointerMove={e => { e.stopPropagation(); over('drawer'); }} onPointerOut={out}>
-      <Assembled pieces={drawerPieces} />
+      <Assembled pieces={drawerPieces} shadowless={['matte', 'metal']} />
       <HitBox {...DRAWER_HIT} />
     </group>
     {hover && <SceneLabel position={[0, H + 0.15, 0.5]}><div className="tooltip-label">{hover === 'drawer' ? (open ? 'Close the drawer' : 'Open the desk drawer') : 'My technical toolbox'}</div></SceneLabel>}

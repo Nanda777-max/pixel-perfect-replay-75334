@@ -1,10 +1,11 @@
 // Things that make the room feel lived-in: gallery lighting, the art on the easel, a ball with
-// real physics, a wall clock, desk accessories, plants, and drawers that hold memories.
+// real physics, a wall clock, desk accessories, and drawers that hold memories.
 // Personal content comes from src/content (artwork.ts, drawers.ts, desk.ts); nothing is invented.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { AmbientLight, CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, Matrix4, Mesh, MeshStandardMaterial, Plane, Quaternion, Ray, SRGBColorSpace, Vector2, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import { feltGravity } from './gravity';
 import { SceneLabel } from './SceneLabel';
 import { useSafeTexture } from './RoomObjects';
 import { artwork } from '@/content/artwork';
@@ -12,11 +13,10 @@ import { existingImage } from '@/content/media';
 import { drawerObjects } from '@/content/drawers';
 import { deskNotes } from '@/content/desk';
 import { motion, shakeQueue } from '@/lib/motion';
-import { atRest, BALL_RADIUS, dragBall, GRAVITY, roomGravity, SPAWN, stepBall } from '@/lib/ball-physics';
+import { atRest, BALL_RADIUS, dragBall, nudge, SPAWN, stepBall } from '@/lib/ball-physics';
 import { MAX_TILT, roomTilt, tiltApplied, tiltHold, tiltTarget } from '@/lib/room-tilt';
 
 type Vec = [number, number, number];
-const breeze = (t: number, phase = 0) => Math.sin(t * 1.1 + phase) * 0.6 + Math.sin(t * 0.47 + phase * 1.7) * 0.4;
 const ease = (dt: number, k = 6) => 1 - Math.exp(-k * Math.min(dt, 0.05));
 function useHoverCursor(cursor = 'pointer') {
   const [hover, setHover] = useState(false);
@@ -58,7 +58,6 @@ export function EaselArt() {
 
 // ── The ball: physics in src/lib/ball-physics.ts; here only input, tilt and rendering ──────
 const R = BALL_RADIUS;
-const G = GRAVITY;
 
 export function Ball({ reduced }: { reduced: boolean }) {
   const mesh = useRef<Mesh>(null);
@@ -95,14 +94,7 @@ export function Ball({ reduced }: { reduced: boolean }) {
     return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); };
   }, [camera, controls, gl, raycaster, sim, tmp]);
 
-  const step = (dt: number) => {
-    const t = motion.get();
-    // Gravity as felt inside the room: tipped by the room tilt actually drawn this frame, plus the
-    // phone's tilt (relative to how the screen is looking at the room). Camera orbit never enters here.
-    camera.getWorldDirection(tmp.fwd); tmp.fwd.y = 0; tmp.fwd.normalize(); tmp.right.set(-tmp.fwd.z, 0, tmp.fwd.x);
-    roomGravity(G, tiltApplied.x, tiltApplied.z, tmp.g).addScaledVector(tmp.right, t.tiltX * G * 0.7).addScaledVector(tmp.fwd, -t.tiltY * G * 0.7);
-    return stepBall(sim, dt, tmp.g);
-  };
+  const step = (dt: number) => stepBall(sim, dt, feltGravity(camera, tmp.g));
 
   useFrame((_, delta) => {
     const t = motion.get();
@@ -112,6 +104,7 @@ export function Ball({ reduced }: { reduced: boolean }) {
     }
     const tilted = Math.abs(t.tiltX) + Math.abs(t.tiltY) > 0.02 || Math.abs(tiltApplied.x) + Math.abs(tiltApplied.z) > 0.004;
     if (tilted) sim.awake = true;
+    if (nudge.ball) { nudge.ball = false; sim.awake = true; if (reduced) dragBall(sim, tmp.goal.copy(sim.p)); } // the desk chair rolled: it may have run into the ball
     if (sim.dragging) { sim.v.set(0, 0, 0); sim.awake = true; }
     else if (sim.awake && !reduced) {
       const dt = Math.min(delta, 1 / 30); const n = 4; let grounded = false;
@@ -300,55 +293,6 @@ function Headphones() {
 }
 export function DeskAccessories() {
   return <><Mug /><PenHolder /><Calculator /><Notes /><Headphones /></>;
-}
-
-// ── Plants ──────────────────────────────────────────────────────────────────────────────────
-const LEAF_GREENS = ['#4d7d43', '#5f8f52', '#3f6b3a', '#6f9a5c'];
-const leaf = (i: number) => LEAF_GREENS[((i % 4) + 4) % 4]!;
-/** Trailing vine: a chain of small leaves that sways in the breeze. */
-function Vine({ origin, length, phase, reduced, droop = 1 }: { origin: Vec; length: number; phase: number; reduced: boolean; droop?: number }) {
-  const g = useRef<Group>(null); const n = Math.round(length / 0.07);
-  useFrame(({ clock }) => { if (g.current && !reduced) { const b = breeze(clock.elapsedTime, phase); g.current.rotation.z = b * 0.05; g.current.rotation.x = b * 0.035; } });
-  return <group ref={g} position={origin}>
-    {Array.from({ length: n }, (_, i) => <mesh key={i} position={[Math.sin(i * 0.9 + phase) * 0.02, -i * 0.07 * droop, Math.cos(i * 0.7) * 0.015]} rotation={[0.4, i * 1.3 + phase, 0.6]} scale={[1, 0.55, 1.5]}>
-      <sphereGeometry args={[0.028 + (i % 3) * 0.004, 8, 6]} /><meshStandardMaterial color={leaf(i + Math.round(phase * 3))} roughness={0.8} />
-    </mesh>)}
-  </group>;
-}
-function HangingPlant({ reduced }: { reduced: boolean }) {
-  const g = useRef<Group>(null);
-  useFrame(({ clock }) => { if (g.current && !reduced) g.current.rotation.z = breeze(clock.elapsedTime, 0.4) * 0.025; });
-  return <group position={[-4.0, 3.45, -1.15]}>
-    <mesh position={[-0.12, 0, 0]}><boxGeometry args={[0.2, 0.02, 0.03]} /><meshStandardMaterial color="#6b4f37" /></mesh>
-    <group ref={g}>
-      {[[-0.06, -0.04], [0.06, -0.04], [0, 0.06]].map(([x, z], i) => <mesh key={i} position={[x! * 0.5, -0.22, z! * 0.5]} rotation={[z! * 1.6, 0, -x! * 1.6]}><cylinderGeometry args={[0.003, 0.003, 0.44, 4]} /><meshStandardMaterial color="#8a7a5c" /></mesh>)}
-      <mesh position={[0, -0.47, 0]} castShadow><sphereGeometry args={[0.12, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} /><meshStandardMaterial color="#d8c3a0" roughness={0.8} side={2} /></mesh>
-      {Array.from({ length: 6 }, (_, i) => <Vine key={i} origin={[Math.cos(i) * 0.09, -0.44, Math.sin(i) * 0.09]} length={0.35 + (i % 3) * 0.18} phase={i * 0.9} reduced={reduced} />)}
-    </group>
-  </group>;
-}
-function ShelfVines({ reduced }: { reduced: boolean }) {
-  return <group position={[2.85, 2.6, -2.42]}>
-    <mesh position={[0, 0.07, 0]} castShadow><cylinderGeometry args={[0.1, 0.08, 0.14, 20]} /><meshStandardMaterial color="#b9785f" roughness={0.8} /></mesh>
-    {Array.from({ length: 5 }, (_, i) => <Vine key={i} origin={[-0.05 + i * 0.03, 0.13, 0.08]} length={0.45 + (i % 3) * 0.25} phase={i * 1.4 + 2} reduced={reduced} />)}
-  </group>;
-}
-function FloorPlant({ reduced }: { reduced: boolean }) {
-  const g = useRef<Group>(null);
-  useFrame(({ clock }) => { if (g.current && !reduced) g.current.children.forEach((c, i) => { c.rotation.z = (c.userData['tilt'] as number) + breeze(clock.elapsedTime, i) * 0.015; }); });
-  const leaves = useMemo(() => Array.from({ length: 9 }, (_, i) => ({ angle: (i / 9) * Math.PI * 2 + i * 0.3, height: 0.55 + (i % 4) * 0.12, tilt: 0.35 + (i % 3) * 0.12 })), []);
-  return <group position={[-3.8, 0, 2.85]}>
-    <mesh position={[0, 0.17, 0]} castShadow><cylinderGeometry args={[0.2, 0.15, 0.34, 24]} /><meshStandardMaterial color="#e9dcc0" roughness={0.8} /></mesh>
-    <group ref={g} position={[0, 0.32, 0]}>
-      {leaves.map((l, i) => <group key={i} rotation={[0, l.angle, l.tilt]} userData={{ tilt: l.tilt }}>
-        <mesh position={[0, l.height / 2, 0]}><cylinderGeometry args={[0.008, 0.01, l.height, 5]} /><meshStandardMaterial color="#5f7f4c" /></mesh>
-        <mesh position={[0.05, l.height, 0]} rotation={[0, 0, -0.9]} scale={[1, 0.12, 0.7]} castShadow><sphereGeometry args={[0.15, 14, 8]} /><meshStandardMaterial color={leaf(i)} roughness={0.75} /></mesh>
-      </group>)}
-    </group>
-  </group>;
-}
-export function Plants({ reduced }: { reduced: boolean }) {
-  return <><HangingPlant reduced={reduced} /><ShelfVines reduced={reduced} /><FloorPlant reduced={reduced} /></>;
 }
 
 // ── Drawers ─────────────────────────────────────────────────────────────────────────────────
