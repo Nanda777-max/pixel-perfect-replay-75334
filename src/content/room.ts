@@ -11,7 +11,7 @@ export const sections: { id: Section; title: string; object: string; description
   {id:'music',title:'On the turntable',object:'The record player',description:'The soundtrack is still taking shape.'},
   {id:'travel',title:'A world of memories',object:'The globe',description:'Places and stories, added only when I’ve confirmed them.'},
   {id:'artwork',title:'Work in progress',object:'The easel',description:'A space for photographs, sketches and experiments.'},
-  {id:'posters',title:'Little influences',object:'The poster wall',description:'Still choosing what goes on this wall.'},
+  {id:'posters',title:'Little influences',object:'The poster wall',description:'A few favourite films and characters.'},
   {id:'guestbook',title:'The noticeboard',object:'The corkboard',description:'Notes from visitors. Each one stays up for seven days.'},
   {id:'reviews',title:'Kind words',object:'The noticeboard',description:'What it’s like to work, study or build something with me.'},
   {id:'work',title:'Contact me for work',object:'The noticeboard',description:'Roles, projects and ideas. This comes straight to me and stays private.'},

@@ -3,3 +3,15 @@ Outdoor Kerala coast (sea, palms, balcony, rain) and curtains: original procedur
 Country borders: Natural Earth 1:110m Admin 0 countries, https://www.naturalearthdata.com — public domain, slimmed to names and ISO codes in public/data/countries.geojson.
 Desk (frame, drawer, leather writing surface, wood grain, bag and small props), bookcase and its books, desk chair, armchair and footstool, record player and console, globe and its table, keepsake cabinet, easel, desk lamp, laptop, and all plants and pots: original geometry and textures, generated in code. The books, record sleeves and laptop stickers are plain decoration.
 Room shell, frames, notebook and corkboard: original geometry. No downloaded 3D models are used.
+
+## Poster wall
+Official promotional artwork, shown to illustrate personal favourites. Copyright stays with the owners below. None of these pictures is openly licensed, and none of the owners has endorsed this website. They were resized for the web, and the sides of the Percy Jackson artwork were trimmed.
+
+| File in `public/images/posters/` | Artwork | Owner | Where it came from |
+|---|---|---|---|
+| `back-to-the-future.jpg` | Back to the Future (1985), theatrical poster art | © Universal Studios | Universal Pictures At Home, https://www.universalpicturesathome.com/movies/back-to-the-future |
+| `interstellar.jpg` | Interstellar (2014), theatrical one-sheet | © Paramount Pictures and Warner Bros. | IMP Awards poster archive, http://www.impawards.com/2014/interstellar_ver2.html |
+| `infinity-war.jpg` | Avengers: Infinity War (2018), theatrical one-sheet | © Marvel | IMP Awards poster archive, http://www.impawards.com/2018/avengers_infinity_war_ver2.html |
+| `the-departed.jpg` | The Departed (2006), theatrical one-sheet | © Warner Bros. | IMP Awards poster archive, http://www.impawards.com/2006/departed.html |
+| `spider-man.jpg` | Spider-Man: Into the Spider-Verse (2018), Miles Morales character poster | © Sony Pictures Animation; Marvel characters © Marvel | Marvel, https://www.marvel.com/articles/movies/spider-man-into-the-spider-verse-character-posters |
+| `percy-jackson.jpg` | Percy Jackson and the Olympians (2023), key art | © Disney | Disney+ press site, https://press.disneyplus.com/disney-plus/percy-jackson-and-the-olympians/logos |

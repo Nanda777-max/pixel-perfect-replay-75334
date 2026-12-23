@@ -53,17 +53,21 @@ To remove it, delete the file and the placeholder comes back.
 
 This file is a reference for building the stylised character later. It is deliberately not shown anywhere on the site.
 
-## 3. Add a movie poster
-1. Save the poster as `public/images/posters/interstellar.jpg`.
-2. In `src/content/posters.ts`, replace one placeholder entry with:
+## 3. Change or add a poster
+The wall now has four films (Back to the Future, Interstellar, Avengers: Infinity War, The Departed) and two characters (Spider-Man, Percy Jackson).
+
+To swap a picture, replace its file in `public/images/posters/`, keeping the same name. To add a poster:
+
+1. Save it as, for example, `public/images/posters/dune.jpg`. Tall pictures around 800 × 1200 pixels work best.
+2. In `src/content/posters.ts`, add an entry to the list:
 
 ```ts
 export const posters: Poster[] = [
   {
-    id: 'interstellar',
-    title: 'Interstellar',
-    type: 'movie',                 // 'movie' | 'series' | 'character' | 'other'
-    image: '/images/posters/interstellar.jpg',
+    id: 'dune',
+    title: 'Dune',
+    type: 'movie',                 // 'movie' | 'series' | 'book' | 'character' | 'other'
+    image: '/images/posters/dune.jpg',
     description: 'Optional one-liner.',
     whyItMatters: 'Optional: why it stays with you.',
   },
@@ -73,8 +77,12 @@ export const posters: Poster[] = [
 
 3. Reload. The poster is framed on the wall. Clicking it brings it forward with its details.
 
-## 4. Add another movie, series or character
-Add another entry to the same `posters` list, with a different `id` and its own image. The wall rearranges itself into a grid that fits the space without overlapping. Entries with an empty `title` stay as placeholder frames; delete them when you no longer want them.
+## 4. Add another movie, series, book or character
+Add another entry to the same `posters` list, with a different `id` and its own image. Posters hang in the order they are listed. The wall rearranges itself into a grid that fits the space without overlapping. Entries with an empty `title` stay as placeholder frames; delete them when you no longer want them.
+
+The descriptions are neutral for now. To say why something matters to you, add a `whyItMatters` line to its entry. It appears under "Why it matters" when the poster is opened.
+
+Film and character artwork belongs to its studio or publisher. When you add or swap a picture, note where it came from in `CREDITS.md`. If a rights holder ever asks for one to come down, delete its file and its entry.
 
 ## 5. Mark a country as visited
 Open `src/content/travel.ts`. Each country is one entry:
