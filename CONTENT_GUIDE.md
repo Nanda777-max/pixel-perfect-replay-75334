@@ -111,6 +111,8 @@ Folders for `india`, `australia` and `uae` are already there, waiting for photos
 
 Clicking the highlighted country opens the album. Visitors can step through photos, tap one to enlarge it, and return to the globe.
 
+**The opening picture:** `public/images/room/` holds three pictures of the room (`wide`, `tall`, `low`) that show for a moment while the 3D room gets ready. If the room's look changes a lot, such as new posters or furniture, they need taking again from the opening camera position.
+
 ## 8. Add a music track
 In `src/content/music.ts`, add an entry to the list:
 

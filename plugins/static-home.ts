@@ -1,11 +1,23 @@
 import path from "node:path";
 import react from "@vitejs/plugin-react";
-import { runnerImport, type AliasOptions, type Plugin } from "vite";
+import { runnerImport, type AliasOptions, type Plugin, type Rollup } from "vite";
 import { site, siteMeta } from "../src/content/site";
 import { publicImages } from "./public-images";
 
 const ROOT = '<div id="root"></div>';
 const NO_ROOM = "\0no-room";
+
+/** The 3D room's own file and everything it needs, so the browser can fetch them while it reads the page. */
+function roomFiles(bundle: Rollup.OutputBundle) {
+  const room = Object.values(bundle).find((f) => f.type === "chunk" && f.facadeModuleId?.endsWith("/mindscape/Room.tsx"));
+  if (!room) throw new Error("The 3D room is not in a file of its own, so it can't be fetched early");
+  const files = new Set([room.fileName]);
+  for (const name of files) {
+    const file = bundle[name];
+    if (file?.type === "chunk") file.imports.forEach((i) => files.add(i));
+  }
+  return [...files];
+}
 
 /**
  * GitHub Pages only serves files, so without this the page is empty until the JavaScript has run,
@@ -25,7 +37,7 @@ export function staticHome(alias: AliasOptions): Plugin {
     },
     transformIndexHtml: {
       order: "post",
-      async handler(html) {
+      async handler(html, { bundle }) {
         if (!html.includes(ROOT)) throw new Error(`pages/index.html must contain ${ROOT}`);
         const { module } = await runnerImport<{ renderHome: () => string }>(
           path.resolve(__dirname, "../pages/static-home.tsx"),
@@ -51,6 +63,9 @@ export function staticHome(alias: AliasOptions): Plugin {
           tags: [
             ...siteMeta.map((attrs) => ({ tag: "meta", attrs: { ...attrs }, injectTo: "head" as const })),
             { tag: "link", attrs: { rel: "canonical", href: site.url }, injectTo: "head" as const },
+            ...roomFiles(bundle ?? {})
+              .filter((file) => !html.includes(file))
+              .map((file) => ({ tag: "link", attrs: { rel: "modulepreload", fetchpriority: "low", crossorigin: true, href: base + file }, injectTo: "head" as const })),
           ],
         };
       },

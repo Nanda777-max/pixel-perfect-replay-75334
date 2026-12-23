@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import { Color, Vector3 } from 'three';
@@ -44,7 +44,9 @@ function CameraRig({reset,zoom,selected}:Pick<RoomProps,'reset'|'zoom'|'selected
  const aspect=size.width/Math.max(size.height,1);
  const distance=Math.min(36,Math.max(16.9,6/(Math.tan(19*Math.PI/180)*aspect)));
  const initial=useMemo(()=>(mobile?new Vector3(12,11,15):new Vector3(10,8,11)).normalize().multiplyScalar(distance).add(home),[mobile,home,distance]);
- useEffect(()=>{tween.current={target:home.clone(),position:initial.clone()};},[reset,initial,home]);
+ // The room opens in this position straight away, where the picture shown while loading was taken. Later changes glide.
+ const placed=useRef(false);
+ useEffect(()=>{if(!placed.current){placed.current=true;camera.position.copy(initial);controls.current?.target.copy(home);controls.current?.update();return;}tween.current={target:home.clone(),position:initial.clone()};},[reset,initial,home,camera]);
  useEffect(()=>{if(!controls.current)return;camera.position.sub(controls.current.target).multiplyScalar(zoom>0?.87:1.15).add(controls.current.target);controls.current.update();},[zoom,camera]);
  // Remember the view before focusing an object, and glide back to it when the view closes.
  const saved=useRef<{position:Vector3;target:Vector3}|null>(null);
@@ -55,7 +57,14 @@ function CameraRig({reset,zoom,selected}:Pick<RoomProps,'reset'|'zoom'|'selected
  const clamp=()=>{const c=controls.current;if(!c||tween.current)return;const t=c.target;const before=t.clone();t.clamp(ROOM_MIN,ROOM_MAX);if(!before.equals(t))camera.position.add(t.clone().sub(before));};
  return <OrbitControls ref={controls} makeDefault target={home.toArray()} enablePan screenSpacePanning zoomToCursor panSpeed={.8} minDistance={4} maxDistance={Math.max(26,distance+4)} minPolarAngle={.35} maxPolarAngle={1.35} minAzimuthAngle={-.9} maxAzimuthAngle={1.35} enableDamping dampingFactor={.08} onStart={()=>{tween.current=null;}} onChange={clamp}/>;
 }
-function Scene(props:RoomProps&{ready:()=>void;reduced:boolean}){const {onSelect,evening,lampOn,onLamp,reduced}=props;const [colours]=useState(()=>Object.fromEntries(['wood','wood-light','room-wall','sage','rose','butter','ink','paper','scene-background'].map(k=>[k,new Color(tokenColour(k))])));const c=(k:string)=>colours[k]?.getStyle()??'white';const textures=useMemo(()=>({wood:roomTexture('wood'),paper:roomTexture('paper'),rug:roomTexture('rug')}),[]);const ready=useRef(false);const tilting=useRoomTilt();
+// The room needs about 30 graphics programs. Drawing straight away would build them one at a time and freeze the page,
+// so the card builds them all side by side first, and the first frame is drawn once they are ready.
+// The Canvas must ask for "percentage" shadows: three swaps plain `shadows` (soft) for them at the first frame, which would
+// throw every program away and build it again.
+function WarmUp({done}:{done:()=>void}){const {gl,scene,camera}=useThree();
+ useEffect(()=>{let live=true;const finish=()=>{if(live){live=false;done();}};const limit=setTimeout(finish,5000);gl.debug.checkShaderErrors=import.meta.env.DEV;gl.compileAsync(scene,camera).then(finish,finish);return()=>{live=false;clearTimeout(limit);};},[gl,scene,camera,done]);
+ return null;}
+function Scene(props:RoomProps&{ready:()=>void;warm:()=>void;reduced:boolean}){const {onSelect,evening,lampOn,onLamp,reduced}=props;const [colours]=useState(()=>Object.fromEntries(['wood','wood-light','room-wall','sage','rose','butter','ink','paper','scene-background'].map(k=>[k,new Color(tokenColour(k))])));const c=(k:string)=>colours[k]?.getStyle()??'white';const textures=useMemo(()=>({wood:roomTexture('wood'),paper:roomTexture('paper'),rug:roomTexture('rug')}),[]);const ready=useRef(false);const tilting=useRoomTilt();
  useFrame(()=>{if(!ready.current){ready.current=true;requestAnimationFrame(props.ready);}});
  return <><color attach="background" args={[evening?NIGHT_SKY:c('scene-background')]}/><SceneLights evening={evening} gallery={props.selected==='artwork'} colours={{paper:c('paper'),sage:c('sage')}}/><Environment resolution={64}><Lightformer position={[0,5,0]} scale={[10,10,1]} intensity={2}/><Lightformer position={[-5,2,0]} rotation-y={Math.PI/2} scale={[10,5,1]} intensity={1} color={c('sage')}/></Environment>
  {/* Everything physical sits inside the tilting room: tipping it changes the ball's gravity. */}
@@ -87,6 +96,6 @@ function Scene(props:RoomProps&{ready:()=>void;reduced:boolean}){const {onSelect
  <Plants reduced={reduced}/><MemoryCabinet openDrawer={props.openDrawer} onDrawer={props.onDrawer} reduced={reduced}/><WallClock position={[3.25,3.15,-3.38]} reduced={reduced}/><Suspense fallback={null}><Ball reduced={reduced}/></Suspense>
  </TiltingRoom>
  <RoomTiltInput on={tilting}/>
- <CameraRig reset={props.reset} zoom={props.zoom} selected={props.selected}/></>;
+ <CameraRig reset={props.reset} zoom={props.zoom} selected={props.selected}/><WarmUp done={props.warm}/></>;
 }
-export default function Room(props:RoomProps){const [ready,setReady]=useState(false);const [reduced,setReduced]=useState(false);useEffect(()=>{setReduced(window.matchMedia('(prefers-reduced-motion: reduce)').matches);},[]);return <div className="scene-wrap" data-scene-ready={ready?'true':undefined}><Canvas shadows dpr={[1,1.5]} camera={{position:[10,8,11],fov:38}} gl={{antialias:true}}><Scene {...props} reduced={reduced} ready={()=>setReady(true)}/></Canvas></div>;}
+export default function Room(props:RoomProps){const [ready,setReady]=useState(false);const [warm,setWarm]=useState(false);const onWarm=useCallback(()=>setWarm(true),[]);const [reduced,setReduced]=useState(false);useEffect(()=>{setReduced(window.matchMedia('(prefers-reduced-motion: reduce)').matches);},[]);return <div className="scene-wrap" data-scene-ready={ready?'true':undefined}><Canvas frameloop={warm?'always':'never'} shadows="percentage" dpr={[1,1.5]} camera={{position:[10,8,11],fov:38}} gl={{antialias:true}}><Scene {...props} reduced={reduced} ready={()=>setReady(true)} warm={onWarm}/></Canvas></div>;}
