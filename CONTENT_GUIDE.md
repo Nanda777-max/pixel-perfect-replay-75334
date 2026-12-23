@@ -158,10 +158,10 @@ Save a square image as `public/images/music/example-track.jpg` and set `albumArt
 1. Save them in `public/images/projects/` using the names already on the project's `Images:` line in `src/content/projects.ts` (for the World Cup predictor: `wc26-1.png`, `wc26-2.png`, `wc26-shap.png`).
 2. Reload, open the laptop, open the repository and choose **Visualisations**.
 
-To add a new screenshot, add its filename to that `Images:` line. When a project's links or role are ready, replace the `[PLACEHOLDER]` on its `GitHub:`, `Live demo:` or `My role in the team:` line with the real value; the workspace picks them up automatically.
+To add a new screenshot, add its filename to that `Images:` line. When a project's links or role are ready, replace the `[PLACEHOLDER]` on its `GitHub:`, `Live demo:` or `My role in the team:` line with the real value; the workspace picks them up automatically. If the code is in a private repository, write `GitHub: Private` and it shows as private, without a link.
 
 ## 13. The laptop workspace and the framed displays
-- **Laptop:** everything comes from `src/content/projects.ts`. Keep the `Project N:` headings and the `Overview:`, `Problem:`, `Approach:`, `Implementation:`, `Results:`, `Findings:`, `Tech:`, `GitHub:`, `Live demo:` labels. A project's GitHub link is what shows the "Public" badge and the clone command. The "coming soon" slots come from the `Projects 4+` line.
+- **Laptop:** everything comes from `src/content/projects.ts`. Keep the `Project N:` headings and the `Overview:`, `Problem:`, `Approach:`, `Implementation:`, `Results:`, `Findings:`, `Tech:`, `GitHub:`, `Live demo:` labels. A project's GitHub link is what shows the "Public" badge and the clone command. Projects show in the order they are numbered. For empty "Coming soon" cards at the end, add a last line such as `Projects 8+: Provide two empty slots`.
 - **Education:** `src/content/education.ts`. The wall card uses the first degree's title, university, place and years, plus its status in brackets, e.g. `(in progress)`.
 - **My Journey:** `src/content/experience.ts`, newest role first. Each role starts with `Role, Company, Place, Mon YYYY – Mon YYYY` and is followed by its bullet lines and a `Tools:` line.
 - **Research:** `src/content/research.ts`. Replace `[PLACEHOLDER]` after `Paper title:`, `Plain-English summary:`, and `My contribution:`. The wall preview then shows the real title. Keep each label before the colon exactly as it is: labels can only contain letters, spaces and hyphens, so a label like `Summary (2 sentences):` would be ignored.
@@ -278,7 +278,7 @@ You can also run `npm run noticeboard` on your computer. It asks for your `OWNER
 - `src/content/research.ts` → paper title, two-sentence summary, contribution, figure at `public/images/projects/ieee-figure.png`.
 - `src/content/education.ts` → Monash is in progress; never create a fake official certificate.
 - `src/content/experience.ts` → no employee ID visible in photos.
-- `src/content/projects.ts` → World Cup live URL; chatbot team role and GitHub; IoT GitHub; two future project slots.
+- `src/content/projects.ts` → World Cup live URL and screenshots; chatbot team role, GitHub and screenshot; IoT GitHub and photo.
 - `src/content/interests.ts`, `notebook.ts`, `milestones.ts`, `easterEggs.ts`, `balcony.ts`, `character.ts` → fill the `[PLACEHOLDER]` lines.
 - `src/content/books.ts`, `music.ts`, `posters.ts`, `artwork.ts`, `travel.ts` → see the sections above. Nothing is invented: empty entries stay as placeholders.
 

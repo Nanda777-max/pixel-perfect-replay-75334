@@ -47,6 +47,8 @@ export interface ProjectInfo {
   images: string[];
   /** The content asks that no metrics be shown for this project. */
   noMetrics: boolean;
+  /** The code exists but its repository is private (`GitHub: Private`). */
+  privateCode: boolean;
 }
 
 export function parseProjects(text = projectsSource.text) {
@@ -56,7 +58,7 @@ export function parseProjects(text = projectsSource.text) {
     const [head = '', ...rest] = lines(blocks[i + 1] ?? '');
     const kind = head.match(/\(([^()]+)\)\s*$/)?.[1];
     const title = clean(kind ? head.replace(/\s*\([^()]+\)\s*$/, '') : head);
-    const p: ProjectInfo = { id: `project-${blocks[i]}`, slug: '', title, kind, tech: [], images: [], noMetrics: false };
+    const p: ProjectInfo = { id: `project-${blocks[i]}`, slug: '', title, kind, tech: [], images: [], noMetrics: false, privateCode: false };
     for (const line of rest) {
       if (/^Projects? \d+\+/.test(line)) break;
       if (/^Do not show/i.test(line)) { p.noMetrics = true; continue; }
@@ -72,7 +74,7 @@ export function parseProjects(text = projectsSource.text) {
         case 'Results': p.results = v; break;
         case 'Findings': p.findings = v; break;
         case 'Tech': p.tech = v.split(/,\s*/); break;
-        case 'GitHub': if (/^https?:\/\//.test(v)) p.github = v; break;
+        case 'GitHub': if (/^https?:\/\//.test(v)) p.github = v; else p.privateCode = /^private$/i.test(v); break;
         case 'Live demo': if (/^https?:\/\//.test(v)) p.demo = v; break;
         case 'My role in the team': p.role = v; break;
       }

@@ -26,7 +26,7 @@ export default function InWords({ onSelect }: { onSelect: (id: Section) => void 
       {about.basedIn && <p><strong>Based in:</strong> {about.basedIn}</p>}
     </div>
     <div className="in-words-groups">
-      {group('projects', projects.map(p => <li key={p.id}><h4>{p.title}</h4>{p.overview && <p>{p.overview}</p>}{p.github && <a href={p.github} target="_blank" rel="noreferrer">See the code on GitHub</a>}</li>))}
+      {group('projects', projects.map(p => <li key={p.id}><h4>{p.title}</h4>{p.overview && <p>{p.overview}</p>}{p.github && <a className="mr-4" href={p.github} target="_blank" rel="noreferrer">See the code on GitHub</a>}{p.demo && <a href={p.demo} target="_blank" rel="noreferrer">Open the website</a>}</li>))}
       {group('experience', <Timeline entries={experience} />)}
       {group('education', <Timeline entries={education} />)}
       {research.title && group('research', <li><h4>{research.title}</h4><small>{research.heading}</small>{research.summary && <p>{research.summary}</p>}{research.link && <a href={research.link} target="_blank" rel="noreferrer">Read it on IEEE Xplore</a>}</li>)}

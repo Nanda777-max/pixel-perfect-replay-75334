@@ -28,9 +28,10 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 function Missing({ children }: { children: React.ReactNode }) { return <p className="gh-muted">{children}</p>; }
 function Topics({ tech }: { tech: string[] }) { return <div className="gh-topics">{tech.map(t => <span key={t} className="gh-topic">{t}</span>)}</div>; }
+function Visibility({ p }: { p: ProjectInfo }) { return p.github || p.privateCode ? <span className="gh-badge">{p.github ? 'Public' : 'Private'}</span> : null; }
 function LinkButtons({ p }: { p: ProjectInfo }) {
   return <div className="gh-links">
-    {p.github ? <a className="gh-btn gh-btn-primary" href={p.github} target="_blank" rel="noreferrer"><Github size={15} />View on GitHub<ArrowUpRight size={13} /></a> : <span className="gh-btn gh-btn-disabled"><Lock size={14} />Repository link not added yet</span>}
+    {p.github ? <a className="gh-btn gh-btn-primary" href={p.github} target="_blank" rel="noreferrer"><Github size={15} />View on GitHub<ArrowUpRight size={13} /></a> : <span className="gh-btn gh-btn-disabled"><Lock size={14} />{p.privateCode ? 'Private repository' : 'Repository link not added yet'}</span>}
     {p.demo && <a className="gh-btn" href={p.demo} target="_blank" rel="noreferrer">Live demo<ArrowUpRight size={13} /></a>}
   </div>;
 }
@@ -48,7 +49,7 @@ function RepoView({ p, owner, tab, setTab }: { p: ProjectInfo; owner: string; ta
   </aside>;
   return <div className="gh-repo">
     <div className="gh-repo-head">
-      <div className="gh-repo-title"><BookOpen size={18} /><Avatar size="sm" name={owner} /><span className="gh-owner">{owner}</span><span className="gh-sep">/</span><strong>{p.slug}</strong>{p.github && <span className="gh-badge">Public</span>}</div>
+      <div className="gh-repo-title"><BookOpen size={18} /><Avatar size="sm" name={owner} /><span className="gh-owner">{owner}</span><span className="gh-sep">/</span><strong>{p.slug}</strong><Visibility p={p} /></div>
       <h1>{p.title}</h1>
       {p.overview && <p className="gh-desc">{p.overview}</p>}
       <LinkButtons p={p} />
@@ -119,11 +120,11 @@ export default function ProjectsWorkspace({ onClose }: { onClose: () => void }) 
         <Github size={28} className="gh-mark" />
         <Avatar size="sm" name={name ?? owner} />
         <nav className="gh-crumbs" aria-label="Breadcrumb">
-          <button onClick={() => setSelected(null)} className={project ? '' : 'gh-crumb-current'}>{owner}</button>
-          {project && <><span>/</span><span className="gh-crumb-current">{project.slug}</span></>}
+          <button onClick={() => setSelected(null)} className={project ? 'max-sm:hidden' : 'gh-crumb-current'}>{owner}</button>
+          {project && <><span className="max-sm:hidden">/</span><span className="gh-crumb-current truncate">{project.slug}</span></>}
         </nav>
         {!project && <label className="gh-search"><Search size={14} /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Find a repository…" aria-label="Find a repository" /></label>}
-        {project && <button className="gh-back" onClick={() => setSelected(null)}><ArrowLeft size={14} />All repositories</button>}
+        {project && <button className="gh-back shrink-0 whitespace-nowrap" onClick={() => setSelected(null)}><ArrowLeft size={14} />All repositories</button>}
       </header>
       <div className="ws-body">
         {project ? <RepoView p={project} owner={owner} tab={tab} setTab={setTab} /> : <div className="gh-profile-layout">
@@ -138,7 +139,7 @@ export default function ProjectsWorkspace({ onClose }: { onClose: () => void }) 
             <div className="gh-repos-head"><BookOpen size={16} /><strong>Repositories</strong><span className="gh-count">{projects.length}</span></div>
             {filtered.map((p, i) => <article key={p.id} className="gh-repo-card">
               <div className="gh-repo-card-top">
-                <button className="gh-repo-name" onClick={() => open(p.id)}>{p.slug}</button>{p.github && <span className="gh-badge">Public</span>}
+                <button className="gh-repo-name" onClick={() => open(p.id)}>{p.slug}</button><Visibility p={p} />
                 {p.kind && <span className="gh-kind">{p.kind}</span>}
               </div>
               <h3>{p.title}</h3>
@@ -146,7 +147,7 @@ export default function ProjectsWorkspace({ onClose }: { onClose: () => void }) 
               <Topics tech={p.tech.slice(0, 6)} />
               <div className="gh-card-foot">
                 <span><span className="gh-dot" style={{ background: LANG_COLOURS[i % LANG_COLOURS.length] }} />{p.tech[0]}</span>
-                {p.github ? <a href={p.github} target="_blank" rel="noreferrer"><Github size={13} />GitHub</a> : <span className="gh-muted-inline">Repository link not added yet</span>}
+                {p.github ? <a href={p.github} target="_blank" rel="noreferrer"><Github size={13} />GitHub</a> : <span className="gh-muted-inline">{p.privateCode ? 'Private repository' : 'Repository link not added yet'}</span>}
                 {p.demo && <a href={p.demo} target="_blank" rel="noreferrer"><ArrowUpRight size={13} />Live demo</a>}
                 <button className="gh-open" onClick={() => open(p.id)}>Open repository<ArrowUpRight size={13} /></button>
               </div>

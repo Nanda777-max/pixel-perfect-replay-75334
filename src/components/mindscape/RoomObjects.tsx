@@ -116,7 +116,8 @@ export function FramedDisplay({ id, position, label, draw, photo, onSelect }: { 
   return <group ref={group} position={position} onClick={e => { e.stopPropagation(); onSelect(id); }} {...bind}>
     <mesh castShadow receiveShadow><boxGeometry args={[1, 0.72, 0.08]} /><meshStandardMaterial color={hover ? '#b98a5c' : '#9a6b45'} roughness={0.6} /></mesh>
     <mesh position={[0, 0, 0.041]}><boxGeometry args={[0.9, 0.62, 0.01]} /><meshStandardMaterial color="#f4ecd8" roughness={0.9} /></mesh>
-    <mesh position={[0, 0, 0.047]}><planeGeometry args={[W, H]} /><meshStandardMaterial map={map} color={map ? '#ffffff' : '#f4ecd8'} roughness={0.8} emissive="#fff3d6" emissiveIntensity={hover ? 0.12 : 0} /></mesh>
+    {/* The key makes a fresh material once the picture arrives: one compiled without a picture never shows it. */}
+    <mesh position={[0, 0, 0.047]}><planeGeometry args={[W, H]} /><meshStandardMaterial key={map ? 'picture' : 'blank'} map={map} color={map ? '#ffffff' : '#f4ecd8'} roughness={0.8} emissive="#fff3d6" emissiveIntensity={hover ? 0.12 : 0} /></mesh>
     {hover && <SceneLabel position={[0, 0.55, 0.1]}><div className="tooltip-label">{label}</div></SceneLabel>}
   </group>;
 }

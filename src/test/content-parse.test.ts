@@ -6,6 +6,10 @@ describe('content parsers', () => {
     const { projects, comingSoon } = parseProjects();
     expect(projects.map(p => p.title)).toEqual([
       'FIFA World Cup 2026 Match Outcome Predictor',
+      'The Shrinking Stage',
+      'Melbourne Parking Stream',
+      'My Money',
+      'Ocean Odyssey Database',
       'Conversational AI Chatbot (NLP and Deep Learning)',
       'IoT Health Monitoring System with ML-Based Blood Pressure Estimation',
     ]);
@@ -13,10 +17,17 @@ describe('content parsers', () => {
     expect(projects[0]?.slug).toBe('wc26-predictor');
     expect(projects[0]?.demo).toBeUndefined();
     expect(projects[0]?.results).toContain('62.5% accuracy');
-    expect(projects[1]?.noMetrics).toBe(true);
-    expect(projects[1]?.role).toBeUndefined();
-    expect(projects[1]?.github).toBeUndefined();
-    expect(comingSoon).toBe(2);
+    const project = (title: string) => projects.find(p => p.title.startsWith(title));
+    expect(project('The Shrinking Stage')).toMatchObject({ slug: 'the-shrinking-stage', demo: 'https://nanda777-max.github.io/the-shrinking-stage/', privateCode: false });
+    expect(project('The Shrinking Stage')?.images).toHaveLength(3);
+    expect(project('Melbourne Parking')).toMatchObject({ slug: 'melbourne-parking-stream', privateCode: true });
+    expect(project('Melbourne Parking')?.github).toBeUndefined();
+    expect(project('My Money')?.demo).toBe('https://deft-kheer-b048e0.netlify.app');
+    expect(project('Conversational')?.noMetrics).toBe(true);
+    expect(project('Conversational')).toMatchObject({ privateCode: false });
+    expect(project('Conversational')?.role).toBeUndefined();
+    expect(project('Conversational')?.github).toBeUndefined();
+    expect(comingSoon).toBe(0);
   });
   it('reads education and experience headers', () => {
     const [master, btech] = parseEducation();

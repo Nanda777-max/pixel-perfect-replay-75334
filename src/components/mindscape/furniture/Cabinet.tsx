@@ -70,7 +70,7 @@ function buildDrawer(seed: number, empty: boolean) {
 const inside = (drawer: string) => drawerObjects.filter(o => o.drawer === drawer).slice(0, 3);
 function DrawerCard({ image, index }: { image: string | null; index: number }) {
   const tex = useSafeTexture(image);
-  return <mesh position={[-0.08 + index * 0.08, 0.012 + index * 0.002, 0]} rotation={[-Math.PI / 2, 0, (index - 1) * 0.25]}><planeGeometry args={[0.1, 0.08]} /><meshStandardMaterial map={tex} color={tex ? '#ffffff' : '#f3ecd9'} roughness={0.9} /></mesh>;
+  return <mesh position={[-0.08 + index * 0.08, 0.012 + index * 0.002, 0]} rotation={[-Math.PI / 2, 0, (index - 1) * 0.25]}><planeGeometry args={[0.1, 0.08]} /><meshStandardMaterial key={tex ? 'picture' : 'blank'} map={tex} color={tex ? '#ffffff' : '#f3ecd9'} roughness={0.9} /></mesh>;
 }
 
 const IDS = ['cabinet-top', 'cabinet-bottom'];
