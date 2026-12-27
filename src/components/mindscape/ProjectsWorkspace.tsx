@@ -1,11 +1,16 @@
-// The laptop's enlarged screen: a GitHub-inspired workspace built from src/content/projects.ts.
+// The laptop's enlarged screen, built from src/content/projects.ts. It opens in Drift Desk (the projects
+// as star clusters); choosing one shows it in a GitHub-inspired view, which also has a plain list.
 // Nothing here is invented: missing links, roles or metrics show as "not added yet".
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, BookOpen, Code2, FileText, Github, Image as ImageIcon, LineChart, Lock, Search, Star, X } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, ArrowUpRight, BookOpen, Code2, FileText, Github, Image as ImageIcon, LineChart, Lock, Search, Sparkles, Star, X } from 'lucide-react';
 import { SafeImage } from './SafeImage';
 import { parseProjects, type ProjectInfo } from '@/content/parse';
 import { about } from '@/content/about';
 import { github, githubAvatar } from '@/content/social';
+import { useDialog } from '@/hooks/use-dialog';
+import { canDraw3D } from '@/lib/webgl';
+
+const DriftDesk = lazy(() => import('./drift/DriftDesk'));
 
 type Tab = 'code' | 'overview' | 'readme' | 'results' | 'visuals';
 const TABS: { id: Tab; label: string; icon: typeof Code2 }[] = [
@@ -97,6 +102,9 @@ function RepoView({ p, owner, tab, setTab }: { p: ProjectInfo; owner: string; ta
 export default function ProjectsWorkspace({ onClose }: { onClose: () => void }) {
   const { projects, comingSoon } = useMemo(() => parseProjects(), []);
   const owner = github.handle;
+  const dialog = useDialog<HTMLElement>();
+  const [drifts, setDrifts] = useState(canDraw3D); // without 3D the plain list is all there is
+  const [home, setHome] = useState<'drift' | 'list'>(drifts ? 'drift' : 'list');
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('code');
   const [query, setQuery] = useState('');
@@ -105,29 +113,35 @@ export default function ProjectsWorkspace({ onClose }: { onClose: () => void }) 
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
   }, [onClose]);
-  const open = (id: string) => { setSelected(id); setTab('code'); };
+  const open = useCallback((id: string) => { setSelected(id); setTab('code'); }, []);
+  const showList = useCallback(() => setHome('list'), []);
+  const noDrift = useCallback(() => { setDrifts(false); setHome('list'); }, []);
+  const drifting = home === 'drift' && !project;
+  // A button that was pressed is gone in the next view, so focus goes back to the window.
+  useEffect(() => { if (!dialog.current?.contains(document.activeElement) || document.activeElement?.closest('[hidden]')) dialog.current?.focus({ preventScroll: true }); }, [dialog, home, selected]);
   const filtered = projects.filter(p => !query || `${p.title} ${p.slug} ${p.tech.join(' ')}`.toLowerCase().includes(query.toLowerCase()));
   const name = aboutField('Name'); const headline = aboutField('Headline');
 
   return <div className="ws-shade" onClick={onClose}>
-    <section className="ws-window" role="dialog" aria-modal="true" aria-label="Things I’ve built" onClick={e => e.stopPropagation()}>
+    <section ref={dialog} tabIndex={-1} className="ws-window" role="dialog" aria-modal="true" aria-label="Things I’ve built" onClick={e => e.stopPropagation()}>
       <div className="ws-chrome">
         <span className="ws-dots" aria-hidden><i /><i /><i /></span>
-        <span className="ws-address">github.com/{owner}{project ? `/${project.slug}` : ''}</span>
+        <span className="ws-address">{drifting ? 'Drift Desk' : `github.com/${owner}${project ? `/${project.slug}` : ''}`}</span>
         <button className="ws-close" onClick={onClose} aria-label="Close and return to the room"><X size={16} /><span>Back to the room</span></button>
       </div>
-      <header className="gh-nav">
+      {!drifting && <header className="gh-nav">
         <Github size={28} className="gh-mark" />
         <Avatar size="sm" name={name ?? owner} />
         <nav className="gh-crumbs" aria-label="Breadcrumb">
-          <button onClick={() => setSelected(null)} className={project ? 'max-sm:hidden' : 'gh-crumb-current'}>{owner}</button>
+          <button onClick={() => { setSelected(null); setHome('list'); }} className={project ? 'max-sm:hidden' : 'gh-crumb-current'}>{owner}</button>
           {project && <><span className="max-sm:hidden">/</span><span className="gh-crumb-current truncate">{project.slug}</span></>}
         </nav>
         {!project && <label className="gh-search"><Search size={14} /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Find a repository…" aria-label="Find a repository" /></label>}
-        {project && <button className="gh-back shrink-0 whitespace-nowrap" onClick={() => setSelected(null)}><ArrowLeft size={14} />All repositories</button>}
-      </header>
-      <div className="ws-body">
-        {project ? <RepoView p={project} owner={owner} tab={tab} setTab={setTab} /> : <div className="gh-profile-layout">
+        {project && <button className="gh-back shrink-0 whitespace-nowrap" onClick={() => setSelected(null)}><ArrowLeft size={14} />{home === 'drift' ? 'Back to Drift Desk' : 'All repositories'}</button>}
+      </header>}
+      <div className={`ws-body ${drifting ? 'is-drifting' : ''}`}>
+        {drifts && <Suspense fallback={drifting ? <p className="dd-wait" role="status">Opening Drift Desk…</p> : null}><DriftDesk projects={projects} shown={drifting} onOpen={open} onList={showList} onFail={noDrift} /></Suspense>}
+        {drifting ? null : project ? <RepoView p={project} owner={owner} tab={tab} setTab={setTab} /> : <div className="gh-profile-layout">
           <aside className="gh-profile">
             <Avatar size="lg" name={name ?? owner} />
             {name && <h2>{name}</h2>}
@@ -136,7 +150,7 @@ export default function ProjectsWorkspace({ onClose }: { onClose: () => void }) 
             <a className="gh-btn gh-btn-block" href={github.url} target="_blank" rel="noreferrer"><Github size={15} />GitHub profile<ArrowUpRight size={13} /></a>
           </aside>
           <div className="gh-repos">
-            <div className="gh-repos-head"><BookOpen size={16} /><strong>Repositories</strong><span className="gh-count">{projects.length}</span></div>
+            <div className="gh-repos-head"><BookOpen size={16} /><strong>Repositories</strong><span className="gh-count">{projects.length}</span>{drifts && <button type="button" className="to-drift" onClick={() => setHome('drift')}><Sparkles size={16} />Drift Desk</button>}</div>
             {filtered.map((p, i) => <article key={p.id} className="gh-repo-card">
               <div className="gh-repo-card-top">
                 <button className="gh-repo-name" onClick={() => open(p.id)}>{p.slug}</button><Visibility p={p} />

@@ -9,8 +9,7 @@ import { roomTexture, tokenColour } from './materials';
 import { SceneLabel } from './SceneLabel';
 import { OutdoorWindow } from './Outdoor';
 import { Curtains } from './Curtains';
-import { FramedDisplay, PortraitFrame, PosterWall } from './RoomObjects';
-import { drawEducationCard, drawJourneyTimeline, drawResearchPreview } from './frameArt';
+import { GlassSheet, PortraitFrame, PosterWall } from './RoomObjects';
 import { frameImages } from '@/content/parse';
 import { Ball, DeskAccessories, FootballPitch, NIGHT_SKY, RoomTiltInput, SceneLights, TiltingRoom, WallClock } from './RoomLife';
 import { useRoomTilt } from '@/lib/room-tilt';
@@ -28,7 +27,7 @@ import { RecordPlayer } from './furniture/RecordPlayer';
 
 type Vec=[number,number,number];
 interface RoomProps{openDrawer:string|null;onDrawer:(id:string|null)=>void;onSelect:(id:Section,index?:number)=>void;reset:number;evening:boolean;lampOn:boolean;onLamp:()=>void;zoom:number;selected:Section|null}
-const focusPoints:Partial<Record<Section,Vec>>={projects:[-1.2,1.5,-1.8],notebook:[-2,1.5,-1.5],education:[-1.45,2.7,-3.3],experience:[-.15,2.7,-3.3],research:[2.05,2.7,-3.3],guestbook:[1,2.3,-3],books:[3,1.8,-2],music:[3.1,.9,.4],artwork:[-3,1.5,1],travel:[2.5,1.1,2.3],posters:[-4,2.6,.35],about:[-1.9,1.6,-2.5],balcony:[-3,1.6,-2]};
+const focusPoints:Partial<Record<Section,Vec>>={projects:[-1.2,1.5,-1.8],notebook:[-2,1.5,-1.5],education:[-1.02,2.8,-3.3],experience:[.41,2.9,-3.3],research:[2.16,2.8,-3.3],guestbook:[1,2.3,-3],books:[3,1.8,-2],music:[3.1,.9,.4],artwork:[-3,1.5,1],travel:[2.5,1.1,2.3],posters:[-4,2.6,.5],about:[-1.9,1.6,-2.5],balcony:[-3,1.6,-2]};
 function Block({at,size,colour,rotation,texture}:{at:Vec;size:Vec;colour:string;rotation?:Vec;texture?:ReturnType<typeof roomTexture>}){return <mesh position={at} rotation={rotation??[0,0,0]} castShadow receiveShadow><boxGeometry args={size}/><meshStandardMaterial color={colour} map={texture??null} roughness={.85}/></mesh>;}
 function ObjectGroup({id,at,children,onSelect,label}:{id:Section;at:Vec;children:React.ReactNode;onSelect:(id:Section)=>void;label:string}){const [hover,setHover]=useState(false);return <group position={at} onClick={e=>{e.stopPropagation();onSelect(id);}} onPointerOver={e=>{e.stopPropagation();setHover(true);document.body.style.cursor='pointer';}} onPointerOut={()=>{setHover(false);document.body.style.cursor='auto';}}>{children}{hover&&<SceneLabel position={[0,.5,0]}><div className="tooltip-label">{label}</div></SceneLabel>}</group>;}
 function Hotspot({at,id,onSelect,label}:{at:Vec;id:Section;onSelect:(id:Section)=>void;label:string}){return <SceneLabel position={at}><Button className="scene-hotspot" aria-label={label} title={label} onClick={()=>onSelect(id)}>+</Button></SceneLabel>;}
@@ -83,13 +82,13 @@ function Scene(props:RoomProps&{ready:()=>void;warm:()=>void;reduced:boolean}){c
  <Armchair/>
  </Suspense>
  <ObjectGroup at={[-2.05,1.398,-1.93]} id="notebook" onSelect={onSelect} label="Notes to myself"><Block at={[0,0,0]} size={[.65,.025,.42]} colour={c('paper')} rotation={[0,-.17,0]} texture={textures.paper}/><Block at={[0,.02,0]} size={[.01,.008,.42]} colour={c('wood')}/></ObjectGroup>
- {/* Education and work frames, not official certificates. */}
- <FramedDisplay id="education" position={[-1.45,2.75,-3.34]} label="My education — Monash University" draw={drawEducationCard} photo={frameImages.education} onSelect={onSelect}/>
- <FramedDisplay id="experience" position={[-.15,2.75,-3.34]} label="My journey — education, experience and milestones." draw={drawJourneyTimeline} photo={frameImages.experience} onSelect={onSelect}/>
- <FramedDisplay id="research" position={[2.05,2.75,-3.34]} label="Research — IEEE Xplore publication, WAMS 2024." draw={drawResearchPreview} photo={frameImages.research} onSelect={onSelect}/>
+ {/* Education, journey and research: sheets of glass, not official certificates. */}
+ <GlassSheet id="education" position={[-1.02,2.86,-3.42]} label="My education — Monash University" photo={frameImages.education} onSelect={onSelect}/>
+ <GlassSheet id="experience" position={[.41,2.96,-3.42]} label="My journey — education, experience and milestones." photo={frameImages.experience} onSelect={onSelect}/>
+ <GlassSheet id="research" position={[2.16,2.86,-3.42]} label="Research — IEEE Xplore publication, WAMS 2024." photo={frameImages.research} onSelect={onSelect}/>
  <ObjectGroup at={[1,1.72,-3.33]} id="guestbook" onSelect={onSelect} label="Leave a little hello"><Block at={[0,0,0]} size={[1.4,1,.09]} colour={c('wood')}/><Block at={[0,0,.05]} size={[1.28,.88,.02]} colour={c('wood-light')} texture={textures.wood}/>{Array.from({length:6},(_,i)=><group key={i} position={[-.41+(i%3)*.4,.22-Math.floor(i/3)*.4,.08]} rotation={[0,0,(i%2?1:-1)*.08]}><Block at={[0,0,0]} size={[.31,.31,.012]} colour={c(i%3===0?'sage':i%3===1?'butter':'rose')}/><mesh position={[0,.13,.025]}><sphereGeometry args={[.02,8,8]}/><meshStandardMaterial color={c('ink')}/></mesh></group>)}</ObjectGroup>
  <Easel onSelect={onSelect}/>
- <PosterWall position={[-4.19,2.6,.35]} onSelect={onSelect}/>
+ <PosterWall position={[-4.215,2.53,.5]} onSelect={onSelect}/>
  <RecordPlayer onSelect={onSelect} reduced={reduced}/>
  <GlobeTable onSelect={onSelect} reduced={reduced}/>
  <Hotspot at={[-1.15,2.15,-2.1]} id="projects" onSelect={onSelect} label="Explore my projects"/><Hotspot at={[1,2.35,-3.2]} id="guestbook" onSelect={onSelect} label="Leave a note"/><Hotspot at={[3.2,2.7,-2.3]} id="books" onSelect={onSelect} label="On my bookshelf"/><Hotspot at={[-3.4,2.2,.6]} id="artwork" onSelect={onSelect} label="Explore artwork"/><Hotspot at={[3.15,1.35,.45]} id="music" onSelect={onSelect} label="Browse music"/><Hotspot at={[-3.2,2.9,-3.25]} id="balcony" onSelect={onSelect} label="A little piece of home"/>
@@ -98,4 +97,6 @@ function Scene(props:RoomProps&{ready:()=>void;warm:()=>void;reduced:boolean}){c
  <RoomTiltInput on={tilting}/>
  <CameraRig reset={props.reset} zoom={props.zoom} selected={props.selected}/><WarmUp done={props.warm}/></>;
 }
-export default function Room(props:RoomProps){const [ready,setReady]=useState(false);const [warm,setWarm]=useState(false);const onWarm=useCallback(()=>setWarm(true),[]);const [reduced,setReduced]=useState(false);useEffect(()=>{setReduced(window.matchMedia('(prefers-reduced-motion: reduce)').matches);},[]);return <div className="scene-wrap" data-scene-ready={ready?'true':undefined}><Canvas frameloop={warm?'always':'never'} shadows="percentage" dpr={[1,1.5]} camera={{position:[10,8,11],fov:38}} gl={{antialias:true}}><Scene {...props} reduced={reduced} ready={()=>setReady(true)} warm={onWarm}/></Canvas></div>;}
+// Drift Desk and the bookcase draw their own 3D over the room, so the room rests once the camera has arrived.
+const COVERED:(Section|null)[]=['projects','books'];
+export default function Room(props:RoomProps){const [resting,setResting]=useState(false);const covered=COVERED.includes(props.selected);useEffect(()=>{if(!covered){setResting(false);return;}const t=setTimeout(()=>setResting(true),1300);return()=>clearTimeout(t);},[covered]);const [ready,setReady]=useState(false);const [warm,setWarm]=useState(false);const onWarm=useCallback(()=>setWarm(true),[]);const [reduced,setReduced]=useState(false);useEffect(()=>{setReduced(window.matchMedia('(prefers-reduced-motion: reduce)').matches);},[]);return <div className="scene-wrap" data-scene-ready={ready?'true':undefined}><Canvas frameloop={warm&&!resting?'always':'never'} shadows="percentage" dpr={[1,1.5]} camera={{position:[10,8,11],fov:38}} gl={{antialias:true}}><Scene {...props} reduced={reduced} ready={()=>setReady(true)} warm={onWarm}/></Canvas></div>;}

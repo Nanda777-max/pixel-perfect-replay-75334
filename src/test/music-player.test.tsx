@@ -16,7 +16,7 @@ describe('the record player carousel', () => {
   const carousel = () => document.querySelector('.carousel')!;
 
   it('leaves a plain press alone, so the arrows and covers inside it can be clicked', () => {
-    render(<MusicPlayer onClose={() => {}} />);
+    render(<MusicPlayer open onClose={() => {}} />);
     fireEvent.pointerDown(carousel(), { clientX: 200, buttons: 1, pointerId: 1 });
     fireEvent.pointerMove(carousel(), { clientX: 202, buttons: 1, pointerId: 1 });
     fireEvent.pointerUp(carousel(), { clientX: 202, pointerId: 1 });
@@ -25,7 +25,7 @@ describe('the record player carousel', () => {
     expect(document.querySelector('.track-info strong')?.textContent).toBe(music[1]!.title);
   });
   it('changes the song when dragged, and stops the browser dragging the picture instead', () => {
-    render(<MusicPlayer onClose={() => {}} />);
+    render(<MusicPlayer open onClose={() => {}} />);
     fireEvent.pointerDown(carousel(), { clientX: 200, buttons: 1, pointerId: 1 });
     fireEvent.pointerMove(carousel(), { clientX: 90, buttons: 1, pointerId: 1 });
     expect(capture).toHaveBeenCalledTimes(1);

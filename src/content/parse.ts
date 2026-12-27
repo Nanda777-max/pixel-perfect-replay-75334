@@ -42,6 +42,8 @@ export function parseAbout(text = aboutSource.text): AboutInfo {
 export interface ProjectInfo {
   id: string; slug: string; title: string; kind?: string | undefined;
   overview?: string; problem?: string; approach?: string; implementation?: string; results?: string; findings?: string;
+  /** A shorter name and a sign for Drift Desk (`Short name:` and `Icon:` lines). */
+  short?: string; icon?: string;
   role?: string; tech: string[]; github?: string; demo?: string;
   /** Screenshot paths named in the content that exist in public/. */
   images: string[];
@@ -73,6 +75,8 @@ export function parseProjects(text = projectsSource.text) {
         case 'Implementation': p.implementation = v; break;
         case 'Results': p.results = v; break;
         case 'Findings': p.findings = v; break;
+        case 'Short name': p.short = v; break;
+        case 'Icon': p.icon = v; break;
         case 'Tech': p.tech = v.split(/,\s*/); break;
         case 'GitHub': if (/^https?:\/\//.test(v)) p.github = v; else p.privateCode = /^private$/i.test(v); break;
         case 'Live demo': if (/^https?:\/\//.test(v)) p.demo = v; break;

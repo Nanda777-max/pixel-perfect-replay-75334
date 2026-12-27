@@ -20,7 +20,7 @@ You never need to edit anything in `src/components/`.
 |---|---|---|---|
 | Profile photo | `public/images/profile/` | none | `portrait.jpg` (or `.png`, `.webp`) appears in the desk frame and the "A little about me" panel. No file → drawn placeholder. |
 | Character reference | `public/images/profile/` | none (`character.ts` holds the written description) | `character-ref.jpg` is kept for the future 3D character. It is never displayed on the site. |
-| Movie and character posters | `public/images/posters/` | `posters.ts` | Each entry becomes a framed poster on the left wall, sized to the image's shape. Needs an entry. |
+| Movie and character posters | `public/images/posters/` | `posters.ts` | Each entry becomes a paper poster on the left wall. Needs an entry. |
 | Travel photos | `public/images/travel/<country-id>/` | `travel.ts` | Every image in the country's folder appears in its album, automatically. The country must be marked `visited: true`. |
 | Visited countries | none | `travel.ts` | `visited: true` highlights the whole country on both globes. |
 | Music | `public/images/music/` (covers), `public/audio/` (audio) | `music.ts` | Each entry becomes an album card. Needs an entry. |
@@ -28,8 +28,8 @@ You never need to edit anything in `src/components/`.
 | Drawer memories | `public/images/drawers/` | `drawers.ts` | Objects appear in the drawer you link them to, in the room and in the tray that opens. Empty drawers show a placeholder. |
 | Desk notes | none | `desk.ts` | Clicking a note on the desk shows its text. |
 | Project screenshots | `public/images/projects/` | `projects.ts` (`Images:` line) | Files named on a project's `Images:` line appear in its **Visualisations** tab in the laptop workspace. Any image in the folder also shows as a gallery. |
-| Education frame photo | `public/images/education/monash.jpg` | none | Replaces the designed certificate-style card on the wall. |
-| Journey frame photo | `public/images/experience/tcs.jpg` | none | Replaces the designed timeline in the frame on the wall. The journey window itself shows the map. No ID numbers visible. |
+| Education photo | `public/images/education/monash.jpg` | none | Fills the blue glass sheet on the wall instead of the printed degree. |
+| Journey photo | `public/images/experience/tcs.jpg` | none | Fills the green glass sheet on the wall instead of the printed map. The journey window itself shows the map. No ID numbers visible. |
 | Research figure | `public/images/projects/ieee-figure.png` | none | Replaces the designed paper preview on the wall and in the research view. |
 | Education / experience / balcony photos | `public/images/education/`, `…/experience/`, `…/balcony/` | none | Every image appears as a gallery in that panel, automatically. |
 | Books and covers | `public/images/books/` | `books.ts` | Each entry is a book in the bookcase; `cover` replaces its designed cover. |
@@ -75,10 +75,10 @@ export const posters: Poster[] = [
 ];
 ```
 
-3. Reload. The poster is framed on the wall. Clicking it brings it forward with its details.
+3. Reload. The poster is up on the wall. Clicking it brings it forward with its details.
 
 ## 4. Add another movie, series, book or character
-Add another entry to the same `posters` list, with a different `id` and its own image. Posters hang in the order they are listed. The wall rearranges itself into a grid that fits the space without overlapping. Entries with an empty `title` stay as placeholder frames; delete them when you no longer want them.
+Add another entry to the same `posters` list, with a different `id` and its own image. Posters hang in the order they are listed. The posters always pack themselves into one complete block, edge to edge and in different sizes, however many there are. To hang one wide or square, add `shape: 'landscape'` or `shape: 'square'`, and `focus` (0 for the top of the picture, 1 for the bottom) to choose the part that shows. Opening a poster always shows the whole picture. Entries with an empty `title` stay as placeholders; delete them when you no longer want them.
 
 The descriptions are neutral for now. To say why something matters to you, add a `whyItMatters` line to its entry. It appears under "Why it matters" when the poster is opened.
 
@@ -133,7 +133,7 @@ In `src/content/music.ts`, add an entry to the list:
 Save a square image as `public/images/music/example-track.jpg` and set `albumArt` to that path. The cover shows on the card and on the label of the record on the turntable. Without a cover, the record keeps a plain orange and cream label. The record sleeves in the cabinet under the turntable are only decoration.
 
 ## 10. Link a Spotify track or another listening page
-- **Spotify:** set `spotifyUrl` to the track, album or playlist link (Share → Copy link). Visitors press "Load the Spotify player" to open Spotify's official embedded player. Spotify only plays full tracks for logged-in listeners; otherwise it plays a preview. The site can't control the Spotify player, so the turntable doesn't spin for it.
+- **Spotify:** set `spotifyUrl` to the track, album or playlist link (Share → Copy link). Visitors press play and the song plays through Spotify's official embedded player. It carries on when they go back to the room, until they pause it there with the sound button or in the music window. Spotify only plays full tracks for logged-in listeners; otherwise it plays a preview. The site can't control the Spotify player, so the turntable doesn't spin for it.
 - **Any other page** (YouTube, Apple Music, Bandcamp): set `externalUrl`. A "Listen externally" link opens it in a new tab.
 - **Your own audio:** put the file in `public/audio/` and set `audioFile`. This plays in the site's own player: play, pause, next and previous, progress, volume and mute. The record spins and the tonearm swings onto it while it plays. Music never starts by itself.
 
@@ -169,9 +169,10 @@ Save a square image as `public/images/music/example-track.jpg` and set `albumArt
 
 To add a new screenshot, add its filename to that `Images:` line. When a project's links or role are ready, replace the `[PLACEHOLDER]` on its `GitHub:`, `Live demo:` or `My role in the team:` line with the real value; the workspace picks them up automatically. If the code is in a private repository, write `GitHub: Private` and it shows as private, without a link.
 
-## 13. The laptop workspace and the framed displays
+## 13. The laptop and the glass sheets
+- **Drift Desk:** the laptop opens with the projects as star clusters. Choosing one opens its GitHub view, and "GitHub view" shows them all as a list. Each project can have an `Icon:` line, one of `football`, `microphone`, `parking`, `card`, `ship`, `chat`, `heart`, `chart` or `star`, and a `Short name:` line for its label. Without them it gets a star and its full title. New projects find their own place.
 - **Laptop:** everything comes from `src/content/projects.ts`. Keep the `Project N:` headings and the `Overview:`, `Problem:`, `Approach:`, `Implementation:`, `Results:`, `Findings:`, `Tech:`, `GitHub:`, `Live demo:` labels. A project's GitHub link is what shows the "Public" badge and the clone command. Projects show in the order they are numbered. For empty "Coming soon" cards at the end, add a last line such as `Projects 8+: Provide two empty slots`.
-- **Education:** `src/content/education.ts`. The wall card uses the first degree's title, university, place and years, plus its status in brackets, e.g. `(in progress)`.
+- **Education:** `src/content/education.ts`. The blue glass sheet uses the first degree's title, university, city and years. While it says `(in progress)` it also shows a bar that fills by today's date.
   - The window shows the marks first and reads them from the text: a line such as `WAM 79 (Distinction)` or `CGPA 9.39/10` becomes the large number, `6 High Distinctions` the count, `High Distinctions in …` the ticked list and `Selected coursework:` the list behind "See more coursework". Separate two facts on one line with a semicolon. Any other line shows as it is written.
   - The bar fills by today's date, from the start month to the end month. When you graduate, take `(in progress)` off the first line and the bar goes away.
 - **My Journey:** `src/content/experience.ts`, newest role first. Each role starts with `Role, Company, Place, Mon YYYY – Mon YYYY` and is followed by its bullet lines and a `Tools:` line.
@@ -192,7 +193,7 @@ To add a new screenshot, add its filename to that `Images:` line. When a project
 - **The GitHub avatar** in the laptop workspace is `githubAvatar` in the same file. It points to GitHub's own copy of your profile picture (by your account number), so changing your picture on GitHub updates the site automatically. To use a different image instead, put it in `public/images/profile/` and set `githubAvatar` to that path, for example `'/images/profile/github-avatar.jpg'`. Your website portrait (`public/images/profile/portrait.jpg`) is separate and unaffected.
 
 ## 16. Add a book to the bookcase
-Each entry in `src/content/books.ts` is one book, in order. Copy an entry, add it to the list and change the text:
+The bookcase is drawn in 3D. Choosing a book opens it at your notes; long notes run on to a second page with a "Turn the page" button. Each entry in `src/content/books.ts` is one book, in order. Copy an entry, add it to the list and change the text:
 
 ```ts
 {
@@ -213,7 +214,7 @@ Each entry in `src/content/books.ts` is one book, in order. Copy an entry, add i
 - **Notes:** `whyIChoseIt` appears under "Why it's on the shelf", `favouriteIdea` as a quote, and `reflection` under "What stayed with me". Any field you leave empty is left out. Nothing is filled in for you.
 - **Look:** `colour` is one of `green`, `tan`, `sage`, `forest`, `terracotta`, `blue`, `cream`, `gold`, `burgundy`. `coverStyle` is one of `frame`, `moon`, `bars`, `arches`, `rise`, `dots`, `waves`. Leave both out and the bookcase picks for you.
 - **Placeholder:** a book with an empty `title` stays on the shelf as "still choosing".
-- **Spines:** long titles take two lines. Where there is room, one book on each shelf stands with its cover facing out.
+- **Spines:** long titles take two lines. Where there is room, the last book on each shelf stands with its cover facing out. A bookcase with more than four shelves scrolls.
 
 ## 17. Add a book cover
 Books get a designed cover with their title and author, so a picture is optional. To use one, save it (portrait shape, about 600×900, JPG or WebP) in `public/images/books/`, for example `thinking-fast-and-slow.jpg`, and set that book's `"cover"` to `"/images/books/thinking-fast-and-slow.jpg"`. Published covers belong to their publishers, so add a line to `CREDITS.md` if you use one.

@@ -1,28 +1,33 @@
 // The record player's music deck: a swipeable album-card carousel with honest playback.
-// Local audio (MusicTrack.audioFile) plays here and spins the 3D turntable; Spotify links play in
-// Spotify's official embed; other links open externally. Nothing ever autoplays.
+// Local audio (MusicTrack.audioFile) and Spotify links both play here and spin the 3D turntable; other
+// links open externally. Nothing ever autoplays. Once opened, the window stays on the page when it is
+// closed, only hidden: taking Spotify's player away would stop the song.
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Disc3, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SafeImage } from './SafeImage';
-import { music, spotifyEmbed } from '@/content/music';
+import { music } from '@/content/music';
 import { musicPlayer, useMusicPlayer } from '@/lib/music-player';
+import { spotifyUri } from '@/lib/spotify-remote';
 
 const time = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
 
-export default function MusicPlayer({ onClose }: { onClose: () => void }) {
+export default function MusicPlayer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const player = useMusicPlayer();
   const track = music[player.index];
   const [drag, setDrag] = useState(0);
-  const [showEmbed, setShowEmbed] = useState(false);
   const start = useRef<number | null>(null);
-  const embed = spotifyEmbed(track?.spotifyUrl);
+  const spotify = Boolean(spotifyUri(track?.spotifyUrl));
+  const here = player.current === player.index; // the song being looked at is the one on the turntable
+  const playingHere = here && player.playing;
+  const elsewhere = !here && player.current !== null && player.playing ? music[player.current] : undefined;
+  const onSpotify = player.current !== null && !music[player.current]?.audioFile;
   const ready = Boolean(track?.title);
-  useEffect(() => setShowEmbed(false), [player.index]);
   useEffect(() => {
+    if (!open) return;
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') musicPlayer.next(); if (e.key === 'ArrowLeft') musicPlayer.previous(); };
     document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
-  }, [onClose]);
+  }, [open, onClose]);
 
   // The pointer is only captured once it is really dragging. Capturing on the press would take the click away from the arrows and covers.
   const onDown = (e: React.PointerEvent) => { start.current = e.clientX; };
@@ -36,7 +41,7 @@ export default function MusicPlayer({ onClose }: { onClose: () => void }) {
   };
   const onUp = () => { if (Math.abs(drag) > 45) (drag < 0 ? musicPlayer.next : musicPlayer.previous)(); start.current = null; setDrag(0); };
 
-  return <div className="panel-shade music-shade" onClick={onClose}>
+  return <div className={`panel-shade music-shade ${open ? '' : 'is-away'}`} inert={!open} aria-hidden={!open} onClick={onClose}>
     <section className="music-deck" role="dialog" aria-modal="true" aria-label="On the turntable" onClick={e => e.stopPropagation()}>
       <header className="music-header"><Button variant="ghost" onClick={onClose}><ArrowLeft />Back to the room</Button><div><span className="eyebrow">The record player</span><h2>On the turntable</h2></div><Button variant="ghost" size="icon" aria-label="Close music player" onClick={onClose}><X /></Button></header>
 
@@ -62,10 +67,12 @@ export default function MusicPlayer({ onClose }: { onClose: () => void }) {
         <div className="track-info"><strong>{track?.title || 'Coming soon'}</strong><span>{[track?.artist, track?.album].filter(Boolean).join(' · ') || 'This slot is waiting for a song.'}</span></div>
         <div className="transport">
           <Button variant="ghost" size="icon" aria-label="Previous track" onClick={musicPlayer.previous}><SkipBack /></Button>
-          <Button size="icon" className="play-button" aria-label={player.playing ? 'Pause' : track?.audioFile || !embed ? 'Play' : 'Open the Spotify player'} disabled={!track?.audioFile && !embed} title={track?.audioFile ? undefined : embed ? 'Open the Spotify player' : 'No audio file for this track'} onClick={() => { if (track?.audioFile) musicPlayer.toggle(); else setShowEmbed(true); }}>{player.playing ? <Pause /> : <Play />}</Button>
+          <Button size="icon" className="play-button" aria-label={playingHere ? 'Pause' : 'Play'} aria-busy={here && player.starting} disabled={!track?.audioFile && !spotify} title={track?.audioFile || spotify ? undefined : 'No audio for this track'} onClick={musicPlayer.toggle}>{playingHere ? <Pause /> : <Play />}</Button>
           <Button variant="ghost" size="icon" aria-label="Next track" onClick={musicPlayer.next}><SkipForward /></Button>
         </div>
-        {track?.audioFile && <div className="progress-row">
+        {elsewhere && <p className="track-description">Still playing: {elsewhere.title}</p>}
+        {here && player.starting && <p className="track-description" role="status">Starting…</p>}
+        {here && track?.audioFile && <div className="progress-row">
           <span>{time(player.time)}</span>
           <input type="range" aria-label="Playback position" min={0} max={player.duration || 0} step={0.1} value={player.time} disabled={!player.duration} onChange={e => musicPlayer.seek(Number(e.target.value))} />
           <span>{time(player.duration)}</span>
@@ -74,11 +81,10 @@ export default function MusicPlayer({ onClose }: { onClose: () => void }) {
         </div>}
         {player.error && <p className="form-feedback" role="status">{player.error}</p>}
         {track?.description && <p className="track-description">{track.description}</p>}
-        {embed && <div className="external-playback">
-          {showEmbed ? <iframe title={`${track?.title ?? 'Track'} on Spotify`} src={embed} width="100%" height="152" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" />
-            : <Button variant="outline" onClick={() => setShowEmbed(true)}><Play size={14} />Load the Spotify player</Button>}
-          <small>Plays in Spotify’s own player. Without a Spotify login you hear a preview.</small>
-        </div>}
+        <div className="external-playback">
+          <div className={`spotify-place ${onSpotify ? 'is-out' : ''}`} ref={musicPlayer.spotifyPlace} />
+          {spotify && <small>Plays through Spotify, and keeps playing when you go back to the room. Without a Spotify login you hear a preview. <a href={track!.spotifyUrl} target="_blank" rel="noreferrer">Open in Spotify</a></small>}
+        </div>
         {track?.externalUrl && <a className="external-link" href={track.externalUrl} target="_blank" rel="noreferrer">Listen externally <ArrowUpRight size={13} /><small>Opens in a new tab</small></a>}
         {!ready && <p className="track-description">Songs will appear here as they’re added.</p>}
       </div>
@@ -86,8 +92,9 @@ export default function MusicPlayer({ onClose }: { onClose: () => void }) {
   </div>;
 }
 
-/** Room toolbar sound control: pauses the record when one is playing; disabled when silent. */
+/** Room toolbar sound control: pauses the record, or carries on with it. Disabled until one has been played. */
 export function RoomSoundButton() {
-  const { playing } = useMusicPlayer();
-  return <Button variant="ghost" size="icon" title={playing ? 'Pause the record' : 'No music playing'} aria-label={playing ? 'Pause the record' : 'No music playing'} disabled={!playing} onClick={musicPlayer.pause}>{playing ? <Volume2 /> : <VolumeX />}</Button>;
+  const { playing, current } = useMusicPlayer();
+  const label = playing ? 'Pause the record' : current === null ? 'No music playing' : 'Carry on playing the record';
+  return <Button variant="ghost" size="icon" title={label} aria-label={label} disabled={current === null} onClick={musicPlayer.toggleCurrent}>{playing ? <Volume2 /> : <VolumeX />}</Button>;
 }

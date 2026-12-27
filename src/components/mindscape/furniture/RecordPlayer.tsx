@@ -118,8 +118,8 @@ const HIT: { min: Vec; max: Vec } = { min: [-player.width / 2, -0.07, -player.de
 
 export function RecordPlayer({ onSelect, reduced }: { onSelect: (id: Section) => void; reduced: boolean }) {
   const { console: cabinet, plinth, record: disk, arm: tonearm } = useMemo(recordParts, []);
-  const { index, playing } = useMusicPlayer();
-  const art = useSafeTexture(existingImage(music[index]?.albumArt));
+  const { index, current, playing } = useMusicPlayer();
+  const art = useSafeTexture(existingImage(music[current ?? index]?.albumArt));
   const record = useRef<Group>(null), arm = useRef<Group>(null);
   useFrame((_, dt) => {
     const d = Math.min(dt, 0.05), k = reduced ? 1 : 1 - Math.exp(-4 * d);
