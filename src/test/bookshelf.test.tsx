@@ -57,7 +57,7 @@ describe('the bookshelf', () => {
 });
 
 describe('the record player', () => {
-  it('has artwork and a working Spotify link for every song', () => {
-    for (const t of music.filter(m => m.title)) { expect(existingImage(t.albumArt), t.id).toBeTruthy(); expect(spotifyUri(t.spotifyUrl), t.id).toBeTruthy(); }
+  it('has the official cover, a spare picture and a working Spotify link for every song', () => {
+    for (const t of music.filter(m => m.title)) { expect(t.albumArt, t.id).toMatch(/^https:\/\/i\.scdn\.co\/image\/ab67616d0000b273[0-9a-f]{24}$/); expect(existingImage(t.spareArt), t.id).toBeTruthy(); expect(spotifyUri(t.spotifyUrl), t.id).toBeTruthy(); }
   });
 });

@@ -1,5 +1,5 @@
 // Spotify's own remote control for its embedded player (the "iFrame API").
-// Nothing is asked of Spotify until a visitor presses play. The player stays on the page once made,
+// The player is not loaded until a visitor presses play. The player stays on the page once made,
 // so a song carries on after the record player's window is closed.
 // Guide: https://developer.spotify.com/documentation/embeds/references/iframe-api
 export interface SpotifyUpdate { isPaused: boolean; isBuffering: boolean; position: number; duration: number }

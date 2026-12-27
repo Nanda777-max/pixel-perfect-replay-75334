@@ -6,7 +6,7 @@ import { useFrame } from '@react-three/fiber';
 import { BoxGeometry, CanvasTexture, CircleGeometry, ConeGeometry, CylinderGeometry, type Group, LatheGeometry, SRGBColorSpace, TorusGeometry, Vector2 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { existingImage } from '@/content/media';
-import { music } from '@/content/music';
+import { music, smallCover } from '@/content/music';
 import type { Section } from '@/content/room';
 import { RECORDS } from '@/lib/furniture-shapes';
 import { useMusicPlayer } from '@/lib/music-player';
@@ -119,7 +119,7 @@ const HIT: { min: Vec; max: Vec } = { min: [-player.width / 2, -0.07, -player.de
 export function RecordPlayer({ onSelect, reduced }: { onSelect: (id: Section) => void; reduced: boolean }) {
   const { console: cabinet, plinth, record: disk, arm: tonearm } = useMemo(recordParts, []);
   const { index, current, playing } = useMusicPlayer();
-  const art = useSafeTexture(existingImage(music[current ?? index]?.albumArt));
+  const art = useSafeTexture(existingImage(smallCover(music[current ?? index]?.albumArt)));
   const record = useRef<Group>(null), arm = useRef<Group>(null);
   useFrame((_, dt) => {
     const d = Math.min(dt, 0.05), k = reduced ? 1 : 1 - Math.exp(-4 * d);

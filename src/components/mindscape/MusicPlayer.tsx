@@ -54,7 +54,7 @@ export default function MusicPlayer({ open, onClose }: { open: boolean; onClose:
           return <button type="button" key={t.id} className="album-card" data-active={i === player.index} aria-label={`${t.title || 'Coming soon'}${t.artist ? ' by ' + t.artist : ''}`} aria-current={i === player.index}
             onClick={() => { if (Math.abs(drag) < 5) musicPlayer.select(i); }}
             style={{ transform: `translateX(calc(-50% + ${o * 62}%)) rotateY(${-o * 24}deg) scale(${1 - Math.min(Math.abs(o), 2) * 0.13})`, zIndex: 10 - Math.round(Math.abs(o) * 2), opacity: 1 - Math.min(Math.abs(o), 2) * 0.28, transition: drag ? 'none' : undefined }}>
-            <SafeImage src={t.albumArt} alt={`Artwork for ${t.title || 'a song still being chosen'}`} fit="cover" ratio="1 / 1" fallback={<div className="album-art-placeholder"><Disc3 size={44} strokeWidth={1} /></div>} />
+            <SafeImage src={t.albumArt} alt={t.title ? `Album cover for ${t.title}` : 'A song still being chosen'} fit="cover" ratio="1 / 1" fallback={<SafeImage src={t.spareArt} alt={`Artwork for ${t.title || 'a song still being chosen'}`} fit="cover" ratio="1 / 1" fallback={<div className="album-art-placeholder"><Disc3 size={44} strokeWidth={1} /></div>} />} />
             <span className="album-card-title">{t.title || 'Coming soon'}</span>
             <span className="album-card-artist">{t.artist || 'Track still being chosen'}</span>
           </button>;

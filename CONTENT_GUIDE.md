@@ -130,10 +130,14 @@ In `src/content/music.ts`, add an entry to the list:
 ```
 
 ## 9. Add album artwork
-Save a square image as `public/images/music/example-track.jpg` and set `albumArt` to that path. The cover shows on the card and on the label of the record on the turntable. Without a cover, the record keeps a plain orange and cream label. The record sleeves in the cabinet under the turntable are only decoration.
+**A song on Spotify:** open `https://open.spotify.com/oembed?url=` followed by the song's link. Copy the last 24 characters of the `thumbnail_url` it shows, and set `albumArt: cover('those 24 characters')`. The official cover then loads from Spotify. `spareArt` is optional: a local picture used if the cover can't be loaded.
+
+**Your own picture:** save a square image as `public/images/music/example-track.jpg` and set `albumArt` to that path.
+
+ The cover shows on the card and on the label of the record on the turntable. Without a cover, the record keeps a plain orange and cream label. The record sleeves in the cabinet under the turntable are only decoration.
 
 ## 10. Link a Spotify track or another listening page
-- **Spotify:** set `spotifyUrl` to the track, album or playlist link (Share → Copy link). Visitors press play and the song plays through Spotify's official embedded player. It carries on when they go back to the room, until they pause it there with the sound button or in the music window. Spotify only plays full tracks for logged-in listeners; otherwise it plays a preview. The site can't control the Spotify player, so the turntable doesn't spin for it.
+- **Spotify:** set `spotifyUrl` to the track, album or playlist link (Share → Copy link). Visitors press play and the song plays through Spotify's official embedded player. It carries on when they go back to the room, until they pause it there with the sound button or in the music window. Spotify only plays full tracks for logged-in listeners; otherwise it plays a preview. The record spins while it plays.
 - **Any other page** (YouTube, Apple Music, Bandcamp): set `externalUrl`. A "Listen externally" link opens it in a new tab.
 - **Your own audio:** put the file in `public/audio/` and set `audioFile`. This plays in the site's own player: play, pause, next and previous, progress, volume and mute. The record spins and the tonearm swings onto it while it plays. Music never starts by itself.
 
